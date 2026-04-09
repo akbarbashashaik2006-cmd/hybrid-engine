@@ -1,0 +1,3495 @@
+﻿================================================================
+HYBRID AI DECISION ENGINE - COMPLETE CODE & EXPLANATION
+================================================================
+
+HOW THE PROJECT USES THE 3 DIFFERENT ALGORITHMS:
+
+The project is structured into three main problem domains, each solved by a specific AI algorithm. The routing is handled by the main application logic (app.js), which acts as a "Problem Classifier" by loading different pages based on the user's selection:
+
+1. A* SEARCH (Pathfinding in a Maze)
+   - UI Module: pages/maze.js
+   - Logic Module: modules/astar.js
+   - How it works: When the user creates a maze or draws walls, they click "Solve". The system routes this to the A* algorithm since a maze is a shortest-path problem. A* uses a heuristic (Manhattan distance) combined with the path cost to find the optimal path from the start node to the goal node, expanding the least amount of nodes possible.
+
+2. MINIMAX WITH ALPHA-BETA PRUNING (Adversarial Search in Tic-Tac-Toe)
+   - UI Module: pages/game.js
+   - Logic Module: modules/minimax.js
+   - How it works: When the user makes a move in Tic-Tac-Toe, it's identified as an adversarial two-player zero-sum game. The system routes this to the Minimax algorithm. Minimax looks ahead at all possible future board states to pick the move that maximizes the AI's score while minimizing the opponent's score. Alpha-Beta pruning is used to cut off branches that don't need to be explored, speeding up the decision.
+
+3. CSP & BACKTRACKING (Constraint Satisfaction in Sudoku)
+   - UI Module: pages/sudoku.js
+   - Logic Module: modules/csp.js
+   - How it works: When the user asks to solve a Sudoku puzzle, the system knows this is a constraint satisfaction problem. It calls the CSP solver. The solver uses a backtracking approach combined with the MRV (Minimum Remaining Values) heuristicâ€”always choosing the empty cell with the fewest legal remaining choices first, which drastically cuts down on incorrect guesses and search time.
+
+Below is the COMPLETE source code for the entire project, organized by file.
+
+
+================================================================
+FILE: index.html
+================================================================
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hybrid AI Decision Engine</title>
+  <meta name="description" content="An intelligent system that automatically selects A*, Minimax, or CSP based on your problem type — with explainable AI output." />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- Particle Background -->
+  <canvas id="bg-canvas"></canvas>
+  <!-- Confetti Canvas -->
+  <canvas id="confetti-canvas" style="position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:9999;display:none;"></canvas>
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- ==================== HOME SCREEN ==================== -->
+  <div id="home-screen">
+    <div class="hero">
+      <div class="hero-badge">🧠 Explainable AI &nbsp;·&nbsp; Unit 1–3 Coverage &nbsp;·&nbsp; Voice XAI</div>
+      <h1>Hybrid AI<br/>Decision Engine</h1>
+      <p>
+        One AI system that <strong>automatically selects the best algorithm</strong> based on your problem —
+        solves it step-by-step, then <em>explains every decision in detail</em>.
+      </p>
+
+      <!-- Feature Pills -->
+      <div class="feature-pills">
+        <span class="pill">🔊 Voice Explanation</span>
+        <span class="pill">📊 Big-O Analysis</span>
+        <span class="pill">🤔 What-If Mode</span>
+        <span class="pill">🎯 Confidence Score</span>
+        <span class="pill">🎉 Confetti on Win</span>
+      </div>
+
+      <!-- Problem Type Cards -->
+      <div class="landing-cards">
+        <div class="landing-card" data-page="maze" role="button" tabindex="0">
+          <div class="card-glow"></div>
+          <span class="card-icon">🗺️</span>
+          <div class="card-algo">A* Search</div>
+          <h3>Maze Pathfinder</h3>
+          <p>Draw walls, generate random mazes, and watch A* find the optimal path with heuristic animation.</p>
+
+        </div>
+        <div class="landing-card" data-page="game" role="button" tabindex="0">
+          <div class="card-glow"></div>
+          <span class="card-icon">♟️</span>
+          <div class="card-algo">Minimax + Alpha-Beta</div>
+          <h3>Tic-Tac-Toe AI</h3>
+          <p>Challenge an unbeatable AI powered by Minimax with alpha-beta pruning and full move reasoning.</p>
+
+        </div>
+        <div class="landing-card" data-page="sudoku" role="button" tabindex="0">
+          <div class="card-glow"></div>
+          <span class="card-icon">🧩</span>
+          <div class="card-algo">CSP Backtracking</div>
+          <h3>Sudoku Solver</h3>
+          <p>Watch constraint propagation + MRV backtracking solve any Sudoku puzzle in real-time animation.</p>
+
+        </div>
+      </div>
+
+      <!-- Architecture Diagram -->
+      <div class="arch-diagram">
+        <h4>System Architecture</h4>
+        <div class="arch-flow">
+          <div class="arch-box">User Input</div>
+          <div class="arch-arrow">→</div>
+          <div class="arch-box">🧠 Problem Classifier</div>
+          <div class="arch-arrow">→</div>
+          <div class="arch-box">Algorithm Selector</div>
+        </div>
+        <div class="arch-arrow" style="display:block;text-align:center;margin:0.4rem 0">↓</div>
+        <div class="arch-branches">
+          <div class="arch-branch ab-a">Path → A*</div>
+          <div class="arch-branch ab-m">Game → Minimax</div>
+          <div class="arch-branch ab-c">Puzzle → CSP</div>
+        </div>
+        <div class="arch-arrow" style="display:block;text-align:center;margin:0.4rem 0">↓</div>
+        <div class="arch-flow">
+          <div class="arch-box">💡 XAI Output (Voice · Complexity · What-If)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== APP SCREEN ==================== -->
+  <div id="app-screen">
+
+    <!-- Top Navigation -->
+    <nav class="top-nav">
+      <div class="nav-logo">⚡ Hybrid AI Engine</div>
+      <div class="nav-tabs">
+        <button class="nav-tab" data-page="maze">🗺️ Maze (A*)</button>
+        <button class="nav-tab" data-page="game">♟️ Game (Minimax)</button>
+        <button class="nav-tab" data-page="sudoku">🧩 Sudoku (CSP)</button>
+        <button class="nav-tab" data-page="race">🥊 Race Mode</button>
+      </div>
+      <button id="btn-home">← Home</button>
+    </nav>
+
+    <!-- App Body -->
+    <div class="app-body">
+
+      <!-- Main Content -->
+      <main id="page-content"></main>
+
+      <!-- ============ XAI PANEL v2 ============ -->
+      <aside class="xai-panel" id="xai-panel">
+
+        <!-- Header -->
+        <div class="xai-header">
+          <div class="xai-header-title">
+            <span class="xai-dot"></span>
+            🔍 Explainable AI
+          </div>
+          <button id="xai-voice-btn" class="xai-voice-btn" title="Hear audio explanation">🔊 Explain</button>
+        </div>
+
+        <!-- Idle State -->
+        <div class="xai-idle">
+          <div class="xai-idle-icon">🤖</div>
+          <p>Run any solver to unlock the full AI explanation panel.</p>
+          <div class="xai-idle-hints">
+            <div class="xai-idle-hint">🔊 Voice explanation</div>
+            <div class="xai-idle-hint">📊 Big-O complexity</div>
+            <div class="xai-idle-hint">🤔 What-if analysis</div>
+            <div class="xai-idle-hint">🎯 Confidence score</div>
+          </div>
+        </div>
+
+        <!-- Active Details -->
+        <div class="xai-details">
+
+          <!-- Algorithm Name -->
+          <div class="xai-section">
+            <div class="xai-section-label">✅ Algorithm Chosen</div>
+            <div class="xai-algo-name" id="xai-algo">—</div>
+          </div>
+
+          <!-- Confidence Meter -->
+          <div class="xai-section">
+            <div class="xai-section-label">🎯 Classifier Confidence <span id="xai-confidence-val" class="xai-conf-pct">—</span></div>
+            <div class="xai-confidence-track">
+              <div class="xai-confidence-bar" id="xai-confidence-bar"></div>
+            </div>
+          </div>
+
+          <!-- Why This -->
+          <div class="xai-section">
+            <div class="xai-section-label">💡 Why This Algorithm</div>
+            <div class="xai-text" id="xai-reason">—</div>
+          </div>
+
+          <!-- Why Not -->
+          <div class="xai-section">
+            <div class="xai-section-label" id="xai-not1-label">❌ Why Not Alt 1</div>
+            <div class="xai-why-not" id="xai-not1">—</div>
+            <div class="xai-section-label" id="xai-not2-label" style="margin-top:0.5rem">❌ Why Not Alt 2</div>
+            <div class="xai-why-not" id="xai-not2">—</div>
+          </div>
+
+          <!-- Divider -->
+          <div class="xai-divider"></div>
+
+          <!-- Big-O Complexity -->
+          <div class="xai-section">
+            <div class="xai-section-label">📐 Complexity Analysis</div>
+            <div class="xai-complexity-table">
+              <div class="xai-comp-row">
+                <span class="xai-comp-label">Time</span>
+                <span class="xai-comp-val mono" id="xai-complexity-time">—</span>
+              </div>
+              <div class="xai-comp-row">
+                <span class="xai-comp-label">Space</span>
+                <span class="xai-comp-val mono" id="xai-complexity-space">—</span>
+              </div>
+            </div>
+            <div class="xai-complexity-desc" id="xai-complexity-desc">—</div>
+          </div>
+
+          <!-- Performance -->
+          <div class="xai-section">
+            <div class="xai-section-label">📊 Live Performance</div>
+            <div class="xai-metrics">
+              <div class="xai-metric">
+                <div class="xai-metric-val" id="xai-nodes">—</div>
+                <div class="xai-metric-label">Nodes/Steps</div>
+              </div>
+              <div class="xai-metric">
+                <div class="xai-metric-val" id="xai-time">—</div>
+                <div class="xai-metric-label">Time</div>
+              </div>
+            </div>
+            <div class="xai-metrics" style="margin-top:0.5rem">
+              <div class="xai-metric" style="grid-column:1/-1">
+                <div class="xai-metric-val" id="xai-path">—</div>
+                <div class="xai-metric-label">Path / Result</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Divider -->
+          <div class="xai-divider"></div>
+
+          <!-- What-If Section -->
+          <div class="xai-section">
+            <div class="xai-section-label">🤔 What If Wrong Algorithm?</div>
+            <div class="xai-whatif" id="xai-whatif1">—</div>
+            <div class="xai-whatif" id="xai-whatif2" style="margin-top:0.5rem">—</div>
+          </div>
+
+        </div><!-- /.xai-details -->
+      </aside>
+
+    </div><!-- /.app-body -->
+  </div><!-- /#app-screen -->
+
+  <!-- Scripts -->
+  <script src="modules/astar.js"></script>
+  <script src="modules/minimax.js"></script>
+  <script src="modules/csp.js"></script>
+  <script src="modules/bfs.js"></script>
+  <script src="pages/maze.js"></script>
+  <script src="pages/game.js"></script>
+  <script src="pages/sudoku.js"></script>
+  <script src="pages/race.js"></script>
+  <script src="app.js"></script>
+
+</body>
+</html>
+
+================================================================
+FILE: style.css
+================================================================
+
+/* ============================================================
+   Hybrid AI Decision Engine — Design System
+   Dark glassmorphism + neon accent palette
+   ============================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap');
+
+/* ---- Variables ---- */
+:root {
+  --bg: #070b14;
+  --surface: rgba(255,255,255,0.04);
+  --surface2: rgba(255,255,255,0.07);
+  --border: rgba(255,255,255,0.08);
+  --accent: #00f5d4;
+  --accent2: #7c6af5;
+  --accent3: #f5a623;
+  --text: #e8eaf6;
+  --text-dim: #7b8ab8;
+  --red: #ff4d6d;
+  --green: #00f5d4;
+  --font: 'Outfit', sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+  --radius: 16px;
+  --radius-sm: 8px;
+  --shadow: 0 8px 32px rgba(0,0,0,0.5);
+  --glow-accent: 0 0 20px rgba(0,245,212,0.25);
+  --glow-purple: 0 0 20px rgba(124,106,245,0.35);
+  --transition: all 0.25s ease;
+}
+
+/* ---- Reset ---- */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ---- Canvas Background ---- */
+#bg-canvas {
+  position: fixed; top: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: 0; pointer-events: none;
+}
+
+/* ============================================================
+   HOME SCREEN
+   ============================================================ */
+#home-screen {
+  position: relative; z-index: 1;
+  min-height: 100vh;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 2rem;
+  background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(124,106,245,0.15) 0%, transparent 70%);
+}
+
+.hero {
+  text-align: center; max-width: 720px;
+  animation: fadeInUp 0.8s ease both;
+}
+
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  background: rgba(124,106,245,0.15);
+  border: 1px solid rgba(124,106,245,0.3);
+  color: var(--accent2);
+  padding: 0.35rem 1rem;
+  border-radius: 999px;
+  font-size: 0.8rem; font-weight: 600;
+  letter-spacing: 0.05em; text-transform: uppercase;
+  margin-bottom: 1.5rem;
+}
+
+.hero h1 {
+  font-size: clamp(2.2rem, 6vw, 4rem);
+  font-weight: 800;
+  line-height: 1.1;
+  margin-bottom: 1rem;
+  background: linear-gradient(135deg, #fff 0%, var(--accent2) 50%, var(--accent) 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.hero p {
+  color: var(--text-dim);
+  font-size: 1.1rem; line-height: 1.7;
+  margin-bottom: 3rem;
+}
+
+/* ---- Landing Cards ---- */
+.landing-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1.5rem; width: 100%; max-width: 800px;
+  margin: 0 auto;
+}
+
+.landing-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 2rem 1.5rem;
+  cursor: pointer; text-align: center;
+  transition: var(--transition);
+  backdrop-filter: blur(12px);
+  position: relative; overflow: hidden;
+}
+
+.landing-card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0;
+  height: 2px;
+  background: var(--card-color, var(--accent));
+  opacity: 0; transition: opacity 0.3s;
+}
+
+.landing-card:hover { transform: translateY(-6px); box-shadow: var(--shadow); border-color: var(--card-color, var(--accent)); }
+.landing-card:hover::before { opacity: 1; }
+
+.landing-card[data-page="maze"] { --card-color: var(--accent); }
+.landing-card[data-page="game"] { --card-color: var(--accent2); }
+.landing-card[data-page="sudoku"] { --card-color: var(--accent3); }
+
+.card-icon { font-size: 3rem; margin-bottom: 1rem; display: block; }
+.card-algo {
+  font-size: 0.7rem; font-weight: 700; letter-spacing: 0.1em;
+  text-transform: uppercase; opacity: 0.7;
+  color: var(--card-color, var(--accent));
+  margin-bottom: 0.5rem;
+}
+.landing-card h3 { font-size: 1.3rem; font-weight: 700; margin-bottom: 0.5rem; }
+.landing-card p { color: var(--text-dim); font-size: 0.9rem; line-height: 1.5; }
+
+.arch-diagram {
+  margin: 3rem auto 0;
+  max-width: 700px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.5rem 2rem;
+  text-align: center;
+  backdrop-filter: blur(12px);
+  animation: fadeInUp 1s ease 0.3s both;
+}
+
+.arch-diagram h4 { font-size: 0.7rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--text-dim); margin-bottom: 1rem; }
+.arch-flow {
+  display: flex; align-items: center; justify-content: center;
+  gap: 0.5rem; flex-wrap: wrap;
+}
+.arch-box {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.5rem 1rem;
+  font-size: 0.8rem; font-weight: 600;
+}
+.arch-arrow { color: var(--accent); font-size: 1.2rem; }
+.arch-branches {
+  display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; margin-top: 0.5rem;
+}
+.arch-branch {
+  background: var(--surface2);
+  border: 1px solid;
+  border-radius: var(--radius-sm);
+  padding: 0.4rem 0.8rem;
+  font-size: 0.75rem; font-weight: 600;
+}
+.ab-a { border-color: var(--accent); color: var(--accent); }
+.ab-m { border-color: var(--accent2); color: var(--accent2); }
+.ab-c { border-color: var(--accent3); color: var(--accent3); }
+
+/* ============================================================
+   APP SCREEN
+   ============================================================ */
+#app-screen {
+  display: none;
+  position: relative; z-index: 1;
+  min-height: 100vh;
+  flex-direction: column;
+}
+
+/* ---- Top Nav ---- */
+.top-nav {
+  display: flex; align-items: center; gap: 1rem;
+  padding: 0.8rem 1.5rem;
+  background: rgba(7,11,20,0.85);
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(24px);
+  position: sticky; top: 0; z-index: 100;
+  flex-wrap: wrap;
+}
+
+.nav-logo {
+  font-size: 1rem; font-weight: 800;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text; white-space: nowrap;
+  margin-right: 0.5rem;
+}
+
+.nav-tabs { display: flex; gap: 0.3rem; flex: 1; }
+
+.nav-tab {
+  padding: 0.4rem 1rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-dim);
+  font-family: var(--font);
+  font-size: 0.875rem; font-weight: 500;
+  cursor: pointer; transition: var(--transition);
+  white-space: nowrap;
+}
+.nav-tab:hover { color: var(--text); background: var(--surface2); }
+.nav-tab.active { color: var(--text); background: var(--surface2); border-color: var(--border); }
+.nav-tab[data-page="maze"].active { color: var(--accent); border-color: rgba(0,245,212,0.3); }
+.nav-tab[data-page="game"].active { color: var(--accent2); border-color: rgba(124,106,245,0.3); }
+.nav-tab[data-page="sudoku"].active { color: var(--accent3); border-color: rgba(245,166,35,0.3); }
+
+#btn-home {
+  padding: 0.4rem 0.9rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-dim);
+  font-family: var(--font);
+  font-size: 0.8rem;
+  cursor: pointer; transition: var(--transition);
+}
+#btn-home:hover { color: var(--text); border-color: var(--accent2); }
+
+/* ---- App Body ---- */
+.app-body {
+  display: flex; flex: 1; min-height: 0;
+}
+
+/* ---- Main Content ---- */
+#page-content {
+  flex: 1; padding: 2rem;
+  overflow-y: auto; min-height: 0;
+}
+
+/* ---- XAI Panel ---- */
+.xai-panel {
+  width: 300px; min-width: 260px;
+  background: rgba(7,11,20,0.9);
+  border-left: 1px solid var(--border);
+  padding: 1.5rem 1.2rem;
+  overflow-y: auto;
+  transition: all 0.4s ease;
+  backdrop-filter: blur(24px);
+}
+
+.xai-panel h3 {
+  font-size: 0.7rem; font-weight: 700;
+  letter-spacing: 0.15em; text-transform: uppercase;
+  color: var(--text-dim); margin-bottom: 1rem;
+}
+
+.xai-idle { text-align: center; padding: 2rem 1rem; color: var(--text-dim); font-size: 0.9rem; line-height: 1.6; }
+.xai-idle .xai-icon { font-size: 2.5rem; margin-bottom: 1rem; display: block; }
+
+.xai-details { display: none; }
+.xai-active .xai-details { display: block; animation: fadeInUp 0.4s ease; }
+.xai-active .xai-idle { display: none; }
+
+.xai-algo-name {
+  font-size: 1rem; font-weight: 700;
+  color: var(--accent);
+  background: rgba(0,245,212,0.08);
+  border: 1px solid rgba(0,245,212,0.2);
+  border-radius: var(--radius-sm);
+  padding: 0.6rem 0.8rem;
+  margin-bottom: 1rem;
+}
+
+.xai-section { margin-bottom: 1rem; }
+.xai-section-label {
+  font-size: 0.65rem; font-weight: 700;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--text-dim); margin-bottom: 0.4rem;
+}
+.xai-text {
+  font-size: 0.82rem; line-height: 1.6;
+  color: var(--text); background: var(--surface);
+  border-radius: var(--radius-sm);
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--border);
+}
+.xai-why-not {
+  font-size: 0.8rem; line-height: 1.5;
+  color: var(--text-dim); background: rgba(255,77,109,0.05);
+  border: 1px solid rgba(255,77,109,0.15);
+  border-radius: var(--radius-sm);
+  padding: 0.5rem 0.7rem;
+  margin-bottom: 0.5rem;
+}
+
+.xai-metrics {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 0.5rem; margin-top: 0.5rem;
+}
+.xai-metric {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.5rem;
+  text-align: center;
+}
+.xai-metric-val {
+  font-family: var(--mono);
+  font-size: 1rem; font-weight: 600;
+  color: var(--accent);
+}
+.xai-metric-label { font-size: 0.65rem; color: var(--text-dim); margin-top: 0.2rem; }
+
+@keyframes xai-pulse-anim {
+  0% { box-shadow: none; }
+  50% { box-shadow: var(--glow-accent); }
+  100% { box-shadow: none; }
+}
+.xai-pulse { animation: xai-pulse-anim 0.6s ease !important; }
+
+/* ============================================================
+   PAGE HEADERS
+   ============================================================ */
+.page-header { margin-bottom: 1.5rem; }
+.page-header h2 { font-size: 1.8rem; font-weight: 700; margin-bottom: 0.3rem; }
+.page-header p { color: var(--text-dim); font-size: 0.95rem; }
+
+.algo-badge {
+  display: inline-block;
+  font-size: 0.65rem; font-weight: 700;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  padding: 0.25rem 0.7rem; border-radius: 999px;
+  margin-bottom: 0.5rem;
+}
+.algo-badge.a-star { background: rgba(0,245,212,0.12); color: var(--accent); border: 1px solid rgba(0,245,212,0.25); }
+.algo-badge.minimax { background: rgba(124,106,245,0.12); color: var(--accent2); border: 1px solid rgba(124,106,245,0.25); }
+.algo-badge.csp { background: rgba(245,166,35,0.12); color: var(--accent3); border: 1px solid rgba(245,166,35,0.25); }
+
+/* ============================================================
+   BUTTONS
+   ============================================================ */
+.btn-primary, .btn-secondary, .btn-solve {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.55rem 1.2rem;
+  border-radius: var(--radius-sm);
+  font-family: var(--font); font-size: 0.875rem; font-weight: 600;
+  cursor: pointer; border: none; transition: var(--transition);
+}
+.btn-primary { background: linear-gradient(135deg, var(--accent2), #5846d4); color: #fff; }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: var(--glow-purple); }
+.btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+.btn-secondary:hover { border-color: var(--accent2); color: var(--accent2); }
+.btn-solve { background: linear-gradient(135deg, var(--accent), #00b894); color: #070b14; }
+.btn-solve:hover { transform: translateY(-2px); box-shadow: var(--glow-accent); }
+
+/* ============================================================
+   MAZE
+   ============================================================ */
+.maze-controls {
+  display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;
+  margin-bottom: 1.2rem;
+}
+.speed-control {
+  display: flex; align-items: center; gap: 0.5rem;
+  font-size: 0.8rem; color: var(--text-dim); margin-left: auto;
+}
+.speed-control input[type=range] { accent-color: var(--accent); width: 100px; }
+
+.maze-legend {
+  display: flex; gap: 1rem; flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+.legend-item { display: flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; color: var(--text-dim); }
+.cell-demo { width: 14px; height: 14px; border-radius: 3px; display: inline-block; }
+.start-demo { background: var(--accent); }
+.goal-demo { background: var(--red); }
+.wall-demo { background: #1a2035; border: 1px solid var(--border); }
+.explored-demo { background: rgba(124,106,245,0.5); }
+.path-demo { background: var(--accent); }
+
+.maze-wrapper { overflow-x: auto; }
+.maze-grid {
+  display: grid;
+  gap: 1px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 4px;
+  width: fit-content;
+  max-width: 100%;
+}
+.maze-cell {
+  width: 34px; height: 34px;
+  border-radius: 3px;
+  background: rgba(255,255,255,0.03);
+  transition: background 0.1s;
+  cursor: pointer;
+}
+.maze-cell.clickable:hover { background: rgba(255,255,255,0.1); }
+.maze-cell.wall { background: #1a2035; cursor: default; }
+.maze-cell.start { background: var(--accent); box-shadow: 0 0 10px rgba(0,245,212,0.5); }
+.maze-cell.goal { background: var(--red); box-shadow: 0 0 10px rgba(255,77,109,0.5); }
+.maze-cell.explored { background: rgba(124,106,245,0.35); transition: background 0.05s; }
+.maze-cell.path { background: var(--accent); box-shadow: 0 0 8px rgba(0,245,212,0.4); transition: background 0.05s; }
+
+.maze-status {
+  margin-top: 1rem; padding: 0.7rem 1rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.9rem; font-weight: 500;
+  min-height: 42px;
+}
+.maze-status.success { background: rgba(0,245,212,0.08); color: var(--accent); border: 1px solid rgba(0,245,212,0.2); }
+.maze-status.error { background: rgba(255,77,109,0.08); color: var(--red); border: 1px solid rgba(255,77,109,0.2); }
+
+/* ============================================================
+   TIC-TAC-TOE
+   ============================================================ */
+.ttt-layout { display: flex; gap: 2rem; flex-wrap: wrap; }
+.ttt-left { flex: 0 0 auto; }
+.ttt-right { flex: 1; min-width: 240px; }
+
+.score-board {
+  display: flex; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap;
+}
+.score-item {
+  flex: 1; background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.8rem; text-align: center;
+  min-width: 80px;
+}
+.score-item.ai { border-color: rgba(124,106,245,0.3); }
+.score-item.draw { border-color: rgba(255,255,255,0.1); }
+.score-label { display: block; font-size: 0.7rem; color: var(--text-dim); font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.3rem; }
+.score-val { display: block; font-size: 1.8rem; font-weight: 800; font-family: var(--mono); color: var(--text); }
+
+.ttt-status {
+  font-size: 0.9rem; color: var(--text-dim);
+  margin-bottom: 1rem; font-weight: 500;
+  padding: 0.5rem 0.8rem;
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+}
+
+.ttt-board {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 1rem;
+  width: fit-content;
+}
+.ttt-cell {
+  width: 90px; height: 90px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 2.5rem; font-weight: 800;
+  border-radius: var(--radius-sm);
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  transition: var(--transition);
+  user-select: none;
+}
+.ttt-cell.clickable { cursor: pointer; }
+.ttt-cell.clickable:hover { background: rgba(255,255,255,0.08); border-color: var(--accent2); }
+.ttt-cell.x-cell { color: var(--accent); }
+.ttt-cell.o-cell { color: var(--accent2); }
+.ttt-cell.win-cell {
+  background: rgba(0,245,212,0.12);
+  border-color: var(--accent);
+  box-shadow: var(--glow-accent);
+  animation: win-pulse 0.6s ease;
+}
+@keyframes win-pulse {
+  0% { transform: scale(1); } 50% { transform: scale(1.08); } 100% { transform: scale(1); }
+}
+
+.ttt-buttons { display: flex; gap: 0.75rem; }
+
+.move-history-panel { margin-bottom: 1.5rem; }
+.move-history-panel h3 { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-dim); margin-bottom: 0.75rem; }
+.move-log { display: flex; flex-direction: column; gap: 0.4rem; max-height: 220px; overflow-y: auto; }
+.log-entry {
+  display: grid; grid-template-columns: 28px auto auto 1fr;
+  align-items: center; gap: 0.5rem;
+  padding: 0.4rem 0.6rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.78rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.log-entry.ai-log { border-color: rgba(124,106,245,0.2); }
+.log-num { font-family: var(--mono); color: var(--text-dim); font-size: 0.7rem; }
+.log-who { font-weight: 700; }
+.ai-log .log-who { color: var(--accent2); }
+.player-log .log-who { color: var(--accent); }
+.log-cell { color: var(--text-dim); font-family: var(--mono); font-size: 0.72rem; }
+.log-note { color: var(--text-dim); font-size: 0.72rem; }
+
+.ai-reasoning-box {
+  background: var(--surface);
+  border: 1px solid rgba(124,106,245,0.25);
+  border-radius: var(--radius);
+  padding: 1rem;
+  animation: fadeInUp 0.3s ease;
+}
+.ai-reasoning-box h3 { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent2); margin-bottom: 0.5rem; }
+.ai-reasoning-box p { font-size: 0.83rem; color: var(--text-dim); line-height: 1.5; margin-bottom: 0.75rem; }
+.ms-label { font-size: 0.72rem; color: var(--text-dim); margin-bottom: 0.4rem; }
+.move-scores { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.ms-cell {
+  aspect-ratio: 1; display: flex; align-items: center; justify-content: center;
+  border-radius: 6px; font-size: 0.85rem; font-weight: 700; font-family: var(--mono);
+  border: 1px solid var(--border);
+  background: var(--surface2);
+}
+.ms-win { background: rgba(0,245,212,0.15); color: var(--accent); border-color: rgba(0,245,212,0.3); }
+.ms-lose { background: rgba(255,77,109,0.1); color: var(--red); border-color: rgba(255,77,109,0.2); }
+.ms-draw { background: rgba(255,255,255,0.05); color: var(--text-dim); }
+.ms-taken { background: rgba(255,255,255,0.03); color: var(--text-dim); }
+
+/* ============================================================
+   SUDOKU
+   ============================================================ */
+.sudoku-controls {
+  display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;
+  margin-bottom: 1.5rem;
+}
+.difficulty-btns { display: flex; gap: 0.4rem; }
+.btn-diff {
+  padding: 0.4rem 0.9rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-dim);
+  font-family: var(--font); font-size: 0.82rem; font-weight: 600;
+  cursor: pointer; transition: var(--transition);
+}
+.btn-diff:hover, .btn-diff.active { background: rgba(245,166,35,0.12); color: var(--accent3); border-color: rgba(245,166,35,0.3); }
+
+.sudoku-wrapper { display: flex; gap: 2rem; align-items: flex-start; flex-wrap: wrap; }
+
+.sudoku-grid {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 2px;
+  background: rgba(255,255,255,0.08);
+  border: 2px solid rgba(255,255,255,0.12);
+  border-radius: var(--radius-sm);
+  padding: 3px;
+  width: fit-content;
+}
+.sudoku-cell {
+  width: 48px; height: 48px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.1rem; font-weight: 600; font-family: var(--mono);
+  border-radius: 4px;
+  transition: background 0.1s, color 0.1s;
+}
+.sudoku-cell.box-even { background: rgba(255,255,255,0.03); }
+.sudoku-cell.box-odd { background: rgba(124,106,245,0.04); }
+.sudoku-cell.given { color: var(--text); font-weight: 800; }
+.sudoku-cell.placing {
+  background: rgba(0,245,212,0.15);
+  color: var(--accent);
+  animation: place-pop 0.15s ease;
+}
+.sudoku-cell.backtracking {
+  background: rgba(255,77,109,0.1);
+  color: rgba(255,77,109,0.7);
+}
+.sudoku-cell.solved-cell { color: var(--accent); font-weight: 700; }
+
+@keyframes place-pop {
+  0% { transform: scale(0.8); } 100% { transform: scale(1); }
+}
+
+.sudoku-sidebar { flex: 1; min-width: 200px; }
+.sudoku-stat-card {
+  display: flex; align-items: center; gap: 0.8rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.8rem 1rem;
+  margin-bottom: 0.6rem;
+}
+.stat-icon { font-size: 1.4rem; }
+.stat-label { font-size: 0.75rem; color: var(--text-dim); font-weight: 600; }
+.stat-val { font-size: 1.4rem; font-weight: 800; font-family: var(--mono); color: var(--accent3); margin-left: auto; }
+
+.csp-explanation {
+  background: var(--surface);
+  border: 1px solid rgba(245,166,35,0.2);
+  border-radius: var(--radius);
+  padding: 1rem;
+  margin-top: 1rem;
+}
+.csp-explanation h4 { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent3); margin-bottom: 0.75rem; }
+.csp-explanation ul { list-style: none; display: flex; flex-direction: column; gap: 0.4rem; margin-bottom: 0.75rem; }
+.csp-explanation li { font-size: 0.82rem; line-height: 1.5; }
+.csp-explanation p { font-size: 0.8rem; color: var(--text-dim); line-height: 1.5; }
+
+/* ============================================================
+   ANIMATIONS
+   ============================================================ */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ============================================================
+   SCROLLBAR
+   ============================================================ */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 900px) {
+  .xai-panel { width: 240px; min-width: 200px; }
+  .ttt-cell { width: 75px; height: 75px; font-size: 2rem; }
+  .sudoku-cell { width: 38px; height: 38px; font-size: 0.9rem; }
+}
+@media (max-width: 640px) {
+  .app-body { flex-direction: column; }
+  .xai-panel { width: 100%; border-left: none; border-top: 1px solid var(--border); }
+  .ttt-cell { width: 65px; height: 65px; font-size: 1.8rem; }
+  .nav-tabs { overflow-x: auto; }
+}
+
+/* ============================================================
+   FEATURE PILLS (Home Screen)
+   ============================================================ */
+.feature-pills {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem;
+  margin-bottom: 2rem;
+}
+.pill {
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 999px;
+  padding: 0.3rem 0.9rem;
+  font-size: 0.78rem; font-weight: 500;
+  color: var(--text-dim);
+  transition: var(--transition);
+}
+.pill:hover {
+  background: rgba(124,106,245,0.12);
+  border-color: rgba(124,106,245,0.3);
+  color: var(--text);
+}
+
+/* ============================================================
+   CARD: Glow + Shortcut Badge
+   ============================================================ */
+.card-glow {
+  position: absolute; inset: 0; border-radius: inherit;
+  background: radial-gradient(ellipse at 50% 0%, var(--card-color, var(--accent)), transparent 70%);
+  opacity: 0; transition: opacity 0.4s;
+  pointer-events: none;
+}
+.landing-card:hover .card-glow { opacity: 0.08; }
+
+.card-shortcut {
+  display: inline-block;
+  margin-top: 1rem;
+  padding: 0.2rem 0.6rem;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 6px;
+  font-size: 0.68rem; font-weight: 700;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+/* ============================================================
+   SCREEN TRANSITIONS
+   ============================================================ */
+.screen-exit { animation: screenExit 0.3s ease forwards; }
+.screen-enter { animation: fadeInUp 0.5s ease; }
+
+@keyframes screenExit {
+  to { opacity: 0; transform: translateY(-10px); }
+}
+
+/* ============================================================
+   XAI PANEL v2 — New Components
+   ============================================================ */
+
+/* Header row with voice button */
+.xai-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+.xai-header-title {
+  display: flex; align-items: center; gap: 0.5rem;
+  font-size: 0.7rem; font-weight: 700;
+  letter-spacing: 0.15em; text-transform: uppercase;
+  color: var(--text-dim);
+}
+.xai-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--accent);
+  animation: xai-dot-pulse 2s ease infinite;
+}
+@keyframes xai-dot-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(0,245,212,0.4); }
+  50% { box-shadow: 0 0 0 5px rgba(0,245,212,0); }
+}
+
+.xai-voice-btn {
+  padding: 0.3rem 0.75rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(0,245,212,0.25);
+  background: rgba(0,245,212,0.07);
+  color: var(--accent);
+  font-family: var(--font); font-size: 0.75rem; font-weight: 600;
+  cursor: pointer; transition: var(--transition);
+  white-space: nowrap;
+}
+.xai-voice-btn:hover { background: rgba(0,245,212,0.15); box-shadow: var(--glow-accent); }
+
+/* Idle state v2 */
+.xai-idle {
+  text-align: center; padding: 1.5rem 0.5rem; color: var(--text-dim);
+}
+.xai-idle-icon {
+  font-size: 2.8rem; margin-bottom: 0.75rem;
+  animation: float 3s ease infinite;
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+.xai-idle p { font-size: 0.85rem; line-height: 1.6; margin-bottom: 1rem; }
+.xai-idle-hints {
+  display: flex; flex-direction: column; gap: 0.35rem;
+  text-align: left;
+}
+.xai-idle-hint {
+  display: flex; align-items: center; gap: 0.5rem;
+  font-size: 0.78rem; color: var(--text-dim);
+  padding: 0.35rem 0.6rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+/* Algorithm name color variants */
+.xai-algo-astar { color: var(--accent); background: rgba(0,245,212,0.08); border-color: rgba(0,245,212,0.2); }
+.xai-algo-minimax { color: var(--accent2); background: rgba(124,106,245,0.08); border-color: rgba(124,106,245,0.2); }
+.xai-algo-csp { color: var(--accent3); background: rgba(245,166,35,0.08); border-color: rgba(245,166,35,0.2); }
+
+/* Confidence Meter */
+.xai-confidence-track {
+  height: 6px; background: rgba(255,255,255,0.06);
+  border-radius: 999px; overflow: hidden;
+  margin-top: 0.4rem;
+}
+.xai-confidence-bar {
+  height: 100%; width: 0%;
+  background: linear-gradient(90deg, var(--accent2), var(--accent));
+  border-radius: 999px;
+  transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.xai-conf-pct {
+  font-family: var(--mono); font-size: 0.75rem;
+  color: var(--accent); margin-left: 0.4rem; font-weight: 600;
+}
+
+/* Divider */
+.xai-divider {
+  height: 1px; background: var(--border);
+  margin: 0.75rem 0;
+}
+
+/* Complexity Table */
+.xai-complexity-table {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  margin-bottom: 0.5rem;
+}
+.xai-comp-row {
+  display: flex; align-items: center;
+  padding: 0.45rem 0.75rem;
+  gap: 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+.xai-comp-row:last-child { border-bottom: none; }
+.xai-comp-label {
+  font-size: 0.65rem; font-weight: 700; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--text-dim);
+  min-width: 40px;
+}
+.xai-comp-val {
+  font-size: 0.85rem; font-weight: 700; color: var(--accent);
+  font-family: var(--mono);
+}
+.xai-complexity-desc {
+  font-size: 0.75rem; color: var(--text-dim); line-height: 1.5;
+  padding: 0.4rem 0.2rem;
+}
+
+/* What-If Box */
+.xai-whatif {
+  font-size: 0.78rem; line-height: 1.55;
+  color: var(--text-dim);
+  background: rgba(245,166,35,0.04);
+  border: 1px solid rgba(245,166,35,0.15);
+  border-radius: var(--radius-sm);
+  padding: 0.55rem 0.75rem;
+}
+.xai-whatif strong { color: var(--accent3); }
+
+/* ============================================================
+   TOAST NOTIFICATION SYSTEM
+   ============================================================ */
+.toast-container {
+  position: fixed; bottom: 1.5rem; right: 1.5rem;
+  display: flex; flex-direction: column; gap: 0.5rem;
+  z-index: 9999; pointer-events: none;
+}
+.toast {
+  display: flex; align-items: center; gap: 0.6rem;
+  padding: 0.65rem 1.1rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.83rem; font-weight: 500;
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--border);
+  background: rgba(10,15,30,0.9);
+  color: var(--text);
+  min-width: 220px; max-width: 340px;
+  opacity: 0; transform: translateX(30px);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+  pointer-events: all;
+}
+.toast.toast-in { opacity: 1; transform: translateX(0); }
+.toast.toast-out { opacity: 0; transform: translateX(20px); }
+.toast-success { border-color: rgba(0,245,212,0.25); }
+.toast-info    { border-color: rgba(124,106,245,0.25); }
+.toast-warning { border-color: rgba(245,166,35,0.25); }
+.toast-ai      { border-color: rgba(0,245,212,0.2); background: rgba(0,245,212,0.05); }
+.toast-icon { font-size: 1rem; }
+.toast-msg { flex: 1; }
+
+/* ============================================================
+   MONO UTILITY
+   ============================================================ */
+.mono { font-family: var(--mono); }
+
+/* ============================================================
+   🥊 RACE MODE
+   ============================================================ */
+.race-controls {
+  display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;
+  margin-bottom: 1.5rem;
+}
+.race-scoreboard {
+  display: flex; align-items: stretch; gap: 0; margin-bottom: 1.5rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.race-lane {
+  flex: 1; padding: 1rem 1.2rem;
+  transition: var(--transition);
+}
+.race-lane.race-won { background: rgba(0,245,212,0.06); }
+.race-lane.race-lost { opacity: 0.55; }
+.bfs-lane { border-right: 1px solid var(--border); }
+.race-lane-header {
+  display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem;
+}
+.race-algo-name { font-size: 1rem; font-weight: 800; }
+.race-tag { font-size: 0.72rem; color: var(--text-dim); }
+.race-stats-row { display: flex; gap: 0.75rem; margin-bottom: 0.5rem; }
+.race-stat {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem;
+  flex: 1;
+}
+.race-stat span:first-child {
+  font-size: 1.3rem; font-weight: 800; font-family: var(--mono);
+  color: var(--text);
+}
+.race-stat span:last-child {
+  font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--text-dim);
+}
+.race-vs {
+  display: flex; align-items: center; justify-content: center;
+  padding: 0 1rem;
+  font-size: 1.2rem; font-weight: 900; color: var(--text-dim);
+  border-left: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  letter-spacing: 0.1em;
+}
+.race-status-text { font-size: 0.82rem; color: var(--text-dim); font-style: italic; }
+
+.race-winner-banner {
+  text-align: center; padding: 1rem 1.5rem;
+  border-radius: var(--radius);
+  font-size: 1.1rem; font-weight: 800;
+  margin-bottom: 1.5rem;
+  animation: fadeInUp 0.5s ease;
+}
+.race-banner-astar {
+  background: rgba(0,245,212,0.1);
+  border: 2px solid rgba(0,245,212,0.4);
+  color: var(--accent);
+}
+.race-banner-bfs {
+  background: rgba(124,106,245,0.1);
+  border: 2px solid rgba(124,106,245,0.4);
+  color: var(--accent2);
+}
+
+.race-grids {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 1.5rem; margin-bottom: 1.5rem;
+  overflow-x: auto;
+}
+.race-grid-wrapper { display: flex; flex-direction: column; gap: 0.5rem; }
+.race-grid-label {
+  font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.1em; padding: 0.3rem 0.5rem;
+  border-radius: var(--radius-sm);
+}
+.bfs-label { background: rgba(124,106,245,0.1); color: var(--accent2); }
+.astar-label { background: rgba(0,245,212,0.1); color: var(--accent); }
+
+.race-maze-grid .maze-cell { width: 26px; height: 26px; }
+
+.nav-tab[data-page="race"].active { color: #ff9f43; border-color: rgba(255,159,67,0.3); }
+
+/* Race Insight */
+.race-insight {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.2rem 1.5rem;
+  animation: fadeInUp 0.4s ease;
+}
+.race-insight h4 {
+  font-size: 0.8rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.1em; color: var(--text-dim); margin-bottom: 1rem;
+}
+.insight-grid { display: flex; flex-direction: column; gap: 0.6rem; margin-bottom: 1rem; }
+.insight-item { display: flex; align-items: center; gap: 0.75rem; }
+.insight-label { font-size: 0.78rem; min-width: 100px; color: var(--text-dim); }
+.insight-bar-wrap {
+  flex: 1; display: flex; align-items: center; gap: 0.5rem;
+  height: 18px;
+}
+.insight-bar, .insight-bar-wrap > div {
+  height: 100%; border-radius: 4px;
+  transition: width 1s cubic-bezier(0.4,0,0.2,1);
+}
+.bfs-bar { background: var(--accent2); }
+.astar-bar { background: var(--accent); }
+.path-bar { background: rgba(124,106,245,0.5); }
+.path-bar-a { background: rgba(0,245,212,0.5); }
+.insight-bar-wrap span { font-size: 0.75rem; font-family: var(--mono); color: var(--text); }
+.insight-conclusion {
+  font-size: 0.83rem; line-height: 1.6; color: var(--text-dim);
+  background: rgba(0,245,212,0.04);
+  border: 1px solid rgba(0,245,212,0.1);
+  border-radius: var(--radius-sm);
+  padding: 0.75rem 1rem;
+}
+
+/* ============================================================
+   🌳 MINIMAX TREE VISUALIZER
+   ============================================================ */
+.tree-section {
+  margin-top: 2rem;
+  background: var(--surface);
+  border: 1px solid rgba(124,106,245,0.2);
+  border-radius: var(--radius);
+  padding: 1.2rem 1.5rem;
+  animation: fadeInUp 0.4s ease;
+}
+.tree-header {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.tree-header h3 { font-size: 1rem; font-weight: 700; margin: 0; }
+.tree-subtitle {
+  font-size: 0.75rem; color: var(--text-dim); flex: 1; min-width: 200px;
+}
+.tree-legend {
+  display: flex; gap: 0.5rem; flex-wrap: wrap;
+}
+.tl-item {
+  padding: 0.15rem 0.6rem; border-radius: 999px;
+  font-size: 0.68rem; font-weight: 700;
+}
+.tl-win  { background: rgba(0,245,212,0.15);  color: var(--accent);  border: 1px solid rgba(0,245,212,0.3); }
+.tl-draw { background: rgba(245,166,35,0.15); color: var(--accent3); border: 1px solid rgba(245,166,35,0.3); }
+.tl-lose { background: rgba(255,77,109,0.15); color: var(--red);     border: 1px solid rgba(255,77,109,0.3); }
+.tl-best { background: rgba(245,166,35,0.15); color: var(--accent3); border: 2px dashed rgba(245,166,35,0.5); }
+
+.tree-canvas-wrap {
+  overflow-x: auto; overflow-y: hidden;
+  border-radius: var(--radius-sm);
+  background: rgba(0,0,0,0.3);
+  padding: 0.5rem;
+}
+.tree-canvas {
+  display: block; border-radius: var(--radius-sm);
+  min-width: 700px;
+}
+
+/* ============================================================
+   RESPONSIVE ADDITIONS
+   ============================================================ */
+@media (max-width: 780px) {
+  .race-grids { grid-template-columns: 1fr; }
+  .race-scoreboard { flex-direction: column; }
+  .race-vs { padding: 0.5rem; }
+}
+
+================================================================
+FILE: app.js
+================================================================
+
+// ============================================================
+//  App Router + XAI Panel v2 + Toast + Confetti
+// ============================================================
+
+// =========================================================
+//  TOAST NOTIFICATION SYSTEM
+// =========================================================
+const Toast = {
+  container: null,
+  init() {
+    this.container = document.getElementById('toast-container');
+  },
+  show(msg, type = 'info', duration = 3500) {
+    if (!this.container) return;
+    const t = document.createElement('div');
+    t.className = `toast toast-${type}`;
+    const icons = { info: 'ℹ️', success: '✅', warning: '⚠️', ai: '🧠' };
+    t.innerHTML = `<span class="toast-icon">${icons[type] || 'ℹ️'}</span><span class="toast-msg">${msg}</span>`;
+    this.container.appendChild(t);
+    requestAnimationFrame(() => t.classList.add('toast-in'));
+    setTimeout(() => {
+      t.classList.remove('toast-in');
+      t.classList.add('toast-out');
+      setTimeout(() => t.remove(), 400);
+    }, duration);
+  }
+};
+
+// =========================================================
+//  CONFETTI SYSTEM
+// =========================================================
+const Confetti = {
+  canvas: null, ctx: null, pieces: [], active: false, raf: null,
+  init() {
+    this.canvas = document.getElementById('confetti-canvas');
+    if (!this.canvas) return;
+    this.ctx = this.canvas.getContext('2d');
+    this.canvas.width = window.innerWidth;
+    this.canvas.height = window.innerHeight;
+    window.addEventListener('resize', () => {
+      if (this.canvas) { this.canvas.width = window.innerWidth; this.canvas.height = window.innerHeight; }
+    });
+  },
+  burst() {
+    if (!this.canvas) return;
+    this.canvas.style.display = 'block';
+    this.pieces = Array.from({ length: 120 }, () => ({
+      x: Math.random() * this.canvas.width,
+      y: -20,
+      r: Math.random() * 8 + 4,
+      color: ['#00f5d4','#7c6af5','#f5a623','#ff4d6d','#fff'][Math.floor(Math.random() * 5)],
+      dx: (Math.random() - 0.5) * 6,
+      dy: Math.random() * 4 + 2,
+      rot: Math.random() * 360,
+      drot: (Math.random() - 0.5) * 8,
+      shape: Math.random() > 0.5 ? 'rect' : 'circle',
+      life: 1
+    }));
+    this.active = true;
+    this._draw();
+    setTimeout(() => { this.active = false; }, 3000);
+  },
+  _draw() {
+    if (!this.ctx) return;
+    this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    this.pieces.forEach(p => {
+      this.ctx.save();
+      this.ctx.globalAlpha = p.life;
+      this.ctx.fillStyle = p.color;
+      this.ctx.translate(p.x, p.y);
+      this.ctx.rotate(p.rot * Math.PI / 180);
+      if (p.shape === 'rect') { this.ctx.fillRect(-p.r/2, -p.r/2, p.r, p.r * 0.6); }
+      else { this.ctx.beginPath(); this.ctx.arc(0, 0, p.r/2, 0, Math.PI*2); this.ctx.fill(); }
+      this.ctx.restore();
+      p.x += p.dx; p.y += p.dy; p.rot += p.drot;
+      p.life -= 0.008;
+    });
+    this.pieces = this.pieces.filter(p => p.life > 0);
+    if (this.active || this.pieces.length > 0) {
+      this.raf = requestAnimationFrame(() => this._draw());
+    } else {
+      this.canvas.style.display = 'none';
+    }
+  }
+};
+
+window.Confetti = Confetti;
+window.Toast = Toast;
+
+// =========================================================
+//  XAI PANEL v2
+// =========================================================
+const COMPLEXITY_DATA = {
+  'A*': {
+    time: 'O(b^d)', space: 'O(b^d)',
+    desc: 'b = branching factor, d = depth of solution. Heuristic guides search — much faster than BFS in practice.'
+  },
+  'Minimax': {
+    time: 'O(b^m)', space: 'O(bm)',
+    desc: 'b = moves per state, m = max depth. Alpha-beta pruning reduces to O(b^(m/2)) in best case.'
+  },
+  'CSP': {
+    time: 'O(d^n)', space: 'O(n)',
+    desc: 'n = variables, d = domain size. MRV heuristic reduces effective branching factor significantly.'
+  }
+};
+
+const WHATIF_DATA = {
+  'A*': {
+    minimax: 'Minimax would fail — it requires two adversarial players taking turns. A maze has no opponent.',
+    csp: 'CSP could model the maze as constraints but has no concept of cost or optimality. It would find A valid path, not the SHORTEST path.'
+  },
+  'Minimax': {
+    astar: 'A* would fail — it needs a fixed goal cell on a spatial grid. In Tic-Tac-Toe there is no coordinate space to navigate.',
+    csp: 'CSP could find a valid game state but cannot reason about opponent strategy or future moves — the AI would be easily beaten.'
+  },
+  'CSP': {
+    astar: 'A* would fail — it needs a single start and goal, but Sudoku has 81 variables. There is no meaningful heuristic distance.',
+    minimax: 'Minimax would struggle — Sudoku has no opponent. The branching factor (9^81) makes it computationally explosive without constraint pruning.'
+  }
+};
+
+const XAI = {
+  currentAlgo: null,
+  speaking: false,
+  speechUtterance: null,
+
+  update({ algorithm, reason, whyNotAStar, whyNotMinimax, whyNotCSP, nodes, time, pathLength, confidence }) {
+    const panel = document.getElementById('xai-panel');
+    if (!panel) return;
+    panel.classList.add('xai-active');
+    this.currentAlgo = algorithm;
+
+    const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val ?? '—'; };
+    const setHTML = (id, val) => { const el = document.getElementById(id); if (el) el.innerHTML = val ?? '—'; };
+
+    // ---- Algorithm name & badge ----
+    set('xai-algo', algorithm);
+    const badge = document.getElementById('xai-algo');
+    if (badge) {
+      badge.className = 'xai-algo-name';
+      if (algorithm.startsWith('A*')) badge.classList.add('xai-algo-astar');
+      else if (algorithm.startsWith('Minimax')) badge.classList.add('xai-algo-minimax');
+      else badge.classList.add('xai-algo-csp');
+    }
+
+    // ---- Reason ----
+    set('xai-reason', reason);
+
+    // ---- Why-not labels & text ----
+    const l1 = document.getElementById('xai-not1-label');
+    const l2 = document.getElementById('xai-not2-label');
+    let not1Text = '', not2Text = '';
+    if (algorithm.startsWith('A*')) {
+      if (l1) l1.textContent = '❌ Why not Minimax';
+      if (l2) l2.textContent = '❌ Why not CSP';
+      not1Text = whyNotMinimax || ''; not2Text = whyNotCSP || '';
+    } else if (algorithm.startsWith('Minimax')) {
+      if (l1) l1.textContent = '❌ Why not A*';
+      if (l2) l2.textContent = '❌ Why not CSP';
+      not1Text = whyNotAStar || whyNotMinimax || ''; not2Text = whyNotCSP || '';
+    } else {
+      if (l1) l1.textContent = '❌ Why not A*';
+      if (l2) l2.textContent = '❌ Why not Minimax';
+      not1Text = whyNotAStar || ''; not2Text = whyNotMinimax || '';
+    }
+    set('xai-not1', not1Text);
+    set('xai-not2', not2Text);
+
+    // ---- Confidence Meter ----
+    const pct = confidence || 100;
+    const bar = document.getElementById('xai-confidence-bar');
+    const val = document.getElementById('xai-confidence-val');
+    if (bar) { bar.style.width = pct + '%'; bar.dataset.pct = pct; }
+    if (val) val.textContent = pct + '%';
+
+    // ---- Performance ----
+    set('xai-nodes', nodes ?? '—');
+    set('xai-time', time !== null ? time + ' ms' : '—');
+    set('xai-path', pathLength !== null && pathLength !== undefined ? pathLength + ' cells' : '—');
+
+    // ---- Complexity Table ----
+    let algoKey = 'A*';
+    if (algorithm.startsWith('Minimax')) algoKey = 'Minimax';
+    else if (algorithm.startsWith('CSP')) algoKey = 'CSP';
+    const cdata = COMPLEXITY_DATA[algoKey];
+    if (cdata) {
+      set('xai-complexity-time', cdata.time);
+      set('xai-complexity-space', cdata.space);
+      set('xai-complexity-desc', cdata.desc);
+    }
+
+    // ---- What-If Section ----
+    const wdata = WHATIF_DATA[algoKey];
+    if (wdata) {
+      const wi1 = document.getElementById('xai-whatif1');
+      const wi2 = document.getElementById('xai-whatif2');
+      const wipairs = Object.entries(wdata);
+      if (wi1 && wipairs[0]) {
+        wi1.innerHTML = `<strong>${wipairs[0][0].toUpperCase()}</strong>: ${wipairs[0][1]}`;
+      }
+      if (wi2 && wipairs[1]) {
+        wi2.innerHTML = `<strong>${wipairs[1][0].toUpperCase()}</strong>: ${wipairs[1][1]}`;
+      }
+    }
+
+    // ---- Animate ----
+    panel.style.animation = 'none';
+    requestAnimationFrame(() => { panel.style.animation = ''; panel.classList.add('xai-pulse'); });
+    setTimeout(() => panel.classList.remove('xai-pulse'), 700);
+
+    // ---- Stop any speech ----
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    this.speaking = false;
+    const voiceBtn = document.getElementById('xai-voice-btn');
+    if (voiceBtn) voiceBtn.textContent = '🔊 Explain';
+  },
+
+  speak() {
+    if (!window.speechSynthesis) {
+      Toast.show('Voice not supported in this browser.', 'warning');
+      return;
+    }
+    if (this.speaking) {
+      window.speechSynthesis.cancel();
+      this.speaking = false;
+      const btn = document.getElementById('xai-voice-btn');
+      if (btn) btn.textContent = '🔊 Explain';
+      return;
+    }
+
+    const algo = document.getElementById('xai-algo')?.textContent || '';
+    const reason = document.getElementById('xai-reason')?.textContent || '';
+    const not1Label = document.getElementById('xai-not1-label')?.textContent?.replace('❌ ', '') || '';
+    const not1 = document.getElementById('xai-not1')?.textContent || '';
+    const nodes = document.getElementById('xai-nodes')?.textContent || '';
+    const time = document.getElementById('xai-time')?.textContent || '';
+
+    const text = `Algorithm chosen: ${algo}. Reason: ${reason}. ${not1Label}: ${not1}. Performance: ${nodes} nodes explored in ${time}.`;
+
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.rate = 0.95; utterance.pitch = 1; utterance.lang = 'en-US';
+    utterance.onend = () => {
+      this.speaking = false;
+      const btn = document.getElementById('xai-voice-btn');
+      if (btn) btn.textContent = '🔊 Explain';
+    };
+    this.speaking = true;
+    const btn = document.getElementById('xai-voice-btn');
+    if (btn) btn.textContent = '🛑 Stop';
+    window.speechSynthesis.speak(utterance);
+  }
+};
+
+window.XAI = XAI;
+
+// =========================================================
+//  ROUTER
+// =========================================================
+const pages = {
+  maze:   () => { window.MazePage.render(document.getElementById('page-content')); },
+  game:   () => { window.GamePage.render(document.getElementById('page-content')); },
+  sudoku: () => { window.SudokuPage.render(document.getElementById('page-content')); },
+  race:   () => { window.RacePage.render(document.getElementById('page-content')); }
+};
+
+function navigate(page) {
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.toggle('active', t.dataset.page === page));
+  const panel = document.getElementById('xai-panel');
+  if (panel) panel.classList.remove('xai-active');
+  if (window.speechSynthesis) window.speechSynthesis.cancel();
+  XAI.speaking = false;
+
+  // Transition animation
+  const content = document.getElementById('page-content');
+  if (content) {
+    content.style.opacity = '0'; content.style.transform = 'translateY(12px)';
+    setTimeout(() => {
+      if (pages[page]) pages[page]();
+      content.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+      content.style.opacity = '1'; content.style.transform = 'translateY(0)';
+    }, 150);
+  }
+
+  const labels = { maze: 'Maze Solver (A*)', game: 'Tic-Tac-Toe (Minimax)', sudoku: 'Sudoku (CSP)', race: '🥊 BFS vs A* Race' };
+  Toast.show(`Loaded: ${labels[page]}`, 'ai', 2000);
+}
+
+// =========================================================
+//  INIT
+// =========================================================
+document.addEventListener('DOMContentLoaded', () => {
+  Toast.init();
+  Confetti.init();
+
+  // Nav tabs
+  document.querySelectorAll('.nav-tab').forEach(tab => {
+    tab.addEventListener('click', () => navigate(tab.dataset.page));
+  });
+
+  // Landing cards → app screen
+  document.querySelectorAll('.landing-card').forEach(card => {
+    card.addEventListener('click', () => {
+      const page = card.dataset.page;
+      const hs = document.getElementById('home-screen');
+      const as = document.getElementById('app-screen');
+      hs.classList.add('screen-exit');
+      setTimeout(() => {
+        hs.style.display = 'none'; hs.classList.remove('screen-exit');
+        as.style.display = 'flex';
+        navigate(page);
+      }, 300);
+    });
+    // keyboard enter
+    card.addEventListener('keydown', e => { if (e.key === 'Enter') card.click(); });
+  });
+
+  // Back to home
+  document.getElementById('btn-home')?.addEventListener('click', () => {
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    const as = document.getElementById('app-screen');
+    const hs = document.getElementById('home-screen');
+    as.style.display = 'none';
+    hs.style.display = 'flex';
+    hs.classList.add('screen-enter');
+    setTimeout(() => hs.classList.remove('screen-enter'), 500);
+  });
+
+  // XAI voice button
+  document.getElementById('xai-voice-btn')?.addEventListener('click', () => XAI.speak());
+
+  // Keyboard shortcuts — work from BOTH home and app screen
+  document.addEventListener('keydown', e => {
+    // Ignore if typing in an input
+    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+
+    const appScreen = document.getElementById('app-screen');
+    const homeScreen = document.getElementById('home-screen');
+    const isOnAppScreen = window.getComputedStyle(appScreen).display !== 'none';
+
+    let targetPage = null;
+    if (e.key === 'm' || e.key === 'M') targetPage = 'maze';
+    if (e.key === 'g' || e.key === 'G') targetPage = 'game';
+    if (e.key === 's' || e.key === 'S') targetPage = 'sudoku';
+
+    if (!targetPage) return;
+
+    if (isOnAppScreen) {
+      // Already in app — just switch page
+      navigate(targetPage);
+    } else {
+      // On home screen — transition to app first
+      homeScreen.style.display = 'none';
+      appScreen.style.display = 'flex';
+      navigate(targetPage);
+      Toast.show(`⌨️ Shortcut: opened ${targetPage.charAt(0).toUpperCase() + targetPage.slice(1)}`, 'ai', 2000);
+    }
+  });
+
+  // Init particles
+  initParticles();
+
+  // Show keyboard shortcut toast after 1.5s on home
+  setTimeout(() => Toast.show('Tip: Press M · G · S for shortcuts inside the app', 'info', 4000), 1500);
+});
+
+// =========================================================
+//  PARTICLE CANVAS BACKGROUND
+// =========================================================
+function initParticles() {
+  const canvas = document.getElementById('bg-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let W = canvas.width = window.innerWidth;
+  let H = canvas.height = window.innerHeight;
+  window.addEventListener('resize', () => { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; });
+
+  const particles = Array.from({ length: 80 }, () => ({
+    x: Math.random() * W, y: Math.random() * H,
+    r: Math.random() * 2 + 0.5,
+    dx: (Math.random() - 0.5) * 0.4,
+    dy: (Math.random() - 0.5) * 0.4,
+    alpha: Math.random() * 0.5 + 0.1,
+    hue: Math.random() > 0.5 ? 258 : 168  // purple or teal
+  }));
+
+  // Mouse repelsor
+  let mx = -999, my = -999;
+  window.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    particles.forEach(p => {
+      // Gentle mouse repel
+      const ddx = p.x - mx, ddy = p.y - my;
+      const dist = Math.sqrt(ddx*ddx + ddy*ddy);
+      if (dist < 100) {
+        p.dx += (ddx / dist) * 0.08;
+        p.dy += (ddy / dist) * 0.08;
+      }
+      // Dampen
+      p.dx *= 0.99; p.dy *= 0.99;
+
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = `hsla(${p.hue}, 90%, 65%, ${p.alpha})`;
+      ctx.fill();
+      p.x += p.dx; p.y += p.dy;
+      if (p.x < 0 || p.x > W) p.dx *= -1;
+      if (p.y < 0 || p.y > H) p.dy *= -1;
+    });
+
+    // Connection lines
+    for (let i = 0; i < particles.length; i++) {
+      for (let j = i + 1; j < particles.length; j++) {
+        const dx = particles[i].x - particles[j].x;
+        const dy = particles[i].y - particles[j].y;
+        const dist = Math.sqrt(dx*dx + dy*dy);
+        if (dist < 130) {
+          ctx.beginPath();
+          ctx.moveTo(particles[i].x, particles[i].y);
+          ctx.lineTo(particles[j].x, particles[j].y);
+          ctx.strokeStyle = `rgba(0, 245, 212, ${0.08 * (1 - dist / 130)})`;
+          ctx.lineWidth = 0.5;
+          ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+}
+
+================================================================
+FILE: modules\astar.js
+================================================================
+
+// ============================================================
+//  A* Pathfinding Algorithm Module
+//  Uses Manhattan distance heuristic on a 2D grid
+// ============================================================
+
+class MinHeap {
+  constructor() { this.heap = []; }
+  push(node) {
+    this.heap.push(node);
+    this._bubbleUp(this.heap.length - 1);
+  }
+  pop() {
+    const top = this.heap[0];
+    const last = this.heap.pop();
+    if (this.heap.length > 0) {
+      this.heap[0] = last;
+      this._sinkDown(0);
+    }
+    return top;
+  }
+  get size() { return this.heap.length; }
+  _bubbleUp(i) {
+    while (i > 0) {
+      const parent = Math.floor((i - 1) / 2);
+      if (this.heap[parent].f <= this.heap[i].f) break;
+      [this.heap[parent], this.heap[i]] = [this.heap[i], this.heap[parent]];
+      i = parent;
+    }
+  }
+  _sinkDown(i) {
+    const n = this.heap.length;
+    while (true) {
+      let smallest = i;
+      const l = 2 * i + 1, r = 2 * i + 2;
+      if (l < n && this.heap[l].f < this.heap[smallest].f) smallest = l;
+      if (r < n && this.heap[r].f < this.heap[smallest].f) smallest = r;
+      if (smallest === i) break;
+      [this.heap[smallest], this.heap[i]] = [this.heap[i], this.heap[smallest]];
+      i = smallest;
+    }
+  }
+}
+
+function heuristic(a, b) {
+  return Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]);
+}
+
+/**
+ * Run A* on a 2D grid.
+ * @param {number[][]} grid  - 0 = open, 1 = wall
+ * @param {number[]}   start - [row, col]
+ * @param {number[]}   goal  - [row, col]
+ * @returns {{ found: boolean, path: number[][], explored: number[][], steps: object[], nodesExplored: number, pathLength: number }}
+ */
+function runAStar(grid, start, goal) {
+  const rows = grid.length;
+  const cols = grid[0].length;
+  const key = (r, c) => r * cols + c;
+
+  const openSet = new MinHeap();
+  const cameFrom = {};
+  const gScore = {};
+  const fScore = {};
+  const explored = [];
+  const steps = [];
+
+  const startKey = key(start[0], start[1]);
+  gScore[startKey] = 0;
+  fScore[startKey] = heuristic(start, goal);
+  openSet.push({ f: fScore[startKey], r: start[0], c: start[1] });
+
+  const dirs = [[-1,0],[1,0],[0,-1],[0,1]];
+
+  while (openSet.size > 0) {
+    const { r, c } = openSet.pop();
+    const ck = key(r, c);
+
+    if (r === goal[0] && c === goal[1]) {
+      // Reconstruct path
+      const path = [];
+      let cur = ck;
+      while (cameFrom[cur] !== undefined) {
+        const pr = Math.floor(cur / cols), pc = cur % cols;
+        path.unshift([pr, pc]);
+        cur = cameFrom[cur];
+      }
+      path.unshift([start[0], start[1]]);
+      return {
+        found: true,
+        path,
+        explored,
+        steps,
+        nodesExplored: explored.length,
+        pathLength: path.length
+      };
+    }
+
+    explored.push([r, c]);
+    steps.push({ type: 'explore', r, c, g: gScore[ck], f: fScore[ck] || 0 });
+
+    for (const [dr, dc] of dirs) {
+      const nr = r + dr, nc = c + dc;
+      if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) continue;
+      if (grid[nr][nc] === 1) continue;
+
+      const nk = key(nr, nc);
+      const tentativeG = (gScore[ck] || 0) + 1;
+      if (gScore[nk] === undefined || tentativeG < gScore[nk]) {
+        cameFrom[nk] = ck;
+        gScore[nk] = tentativeG;
+        const h = heuristic([nr, nc], goal);
+        fScore[nk] = tentativeG + h;
+        openSet.push({ f: fScore[nk], r: nr, c: nc });
+        steps.push({ type: 'add', r: nr, c: nc, g: tentativeG, h, f: fScore[nk] });
+      }
+    }
+  }
+
+  return { found: false, path: [], explored, steps, nodesExplored: explored.length, pathLength: 0 };
+}
+
+/**
+ * Generate a random maze using recursive backtracking.
+ * Returns a grid where 1=wall, 0=open.
+ */
+function generateMaze(rows, cols) {
+  // Start all walls
+  const grid = Array.from({ length: rows }, () => Array(cols).fill(1));
+
+  function carve(r, c) {
+    const dirs = [[-2,0],[2,0],[0,-2],[0,2]].sort(() => Math.random() - 0.5);
+    for (const [dr, dc] of dirs) {
+      const nr = r + dr, nc = c + dc;
+      if (nr > 0 && nr < rows - 1 && nc > 0 && nc < cols - 1 && grid[nr][nc] === 1) {
+        grid[r + dr/2][c + dc/2] = 0;
+        grid[nr][nc] = 0;
+        carve(nr, nc);
+      }
+    }
+  }
+
+  // Ensure odd dimensions for clean maze
+  const startR = 1, startC = 1;
+  grid[startR][startC] = 0;
+  carve(startR, startC);
+
+  // Ensure start and end are open
+  grid[0][1] = 0;
+  grid[rows - 1][cols - 2] = 0;
+  grid[rows - 2][cols - 2] = 0;
+
+  return grid;
+}
+
+window.AStarModule = { runAStar, generateMaze };
+
+================================================================
+FILE: modules\bfs.js
+================================================================
+
+// ============================================================
+//  BFS — Breadth-First Search Module
+//  Used in the A* vs BFS Race page
+// ============================================================
+
+/**
+ * Run BFS on a 2D grid.
+ * @param {number[][]} grid  - 0 = open, 1 = wall
+ * @param {number[]}   start - [row, col]
+ * @param {number[]}   goal  - [row, col]
+ * @returns {{ found, path, explored, nodesExplored, pathLength }}
+ */
+function runBFS(grid, start, goal) {
+  const rows = grid.length;
+  const cols = grid[0].length;
+  const key = (r, c) => r * cols + c;
+
+  const queue = [[start[0], start[1]]];
+  const visited = new Set([key(start[0], start[1])]);
+  const parent = {};
+  const explored = [];
+
+  const dirs = [[-1,0],[1,0],[0,-1],[0,1]];
+
+  while (queue.length > 0) {
+    const [r, c] = queue.shift();
+    explored.push([r, c]);
+
+    if (r === goal[0] && c === goal[1]) {
+      // Reconstruct path
+      const path = [];
+      let cur = key(r, c);
+      while (cur !== undefined) {
+        const pr = Math.floor(cur / cols), pc = cur % cols;
+        path.unshift([pr, pc]);
+        cur = parent[cur];
+      }
+      return { found: true, path, explored, nodesExplored: explored.length, pathLength: path.length };
+    }
+
+    for (const [dr, dc] of dirs) {
+      const nr = r + dr, nc = c + dc;
+      if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) continue;
+      if (grid[nr][nc] === 1) continue;
+      const nk = key(nr, nc);
+      if (!visited.has(nk)) {
+        visited.add(nk);
+        parent[nk] = key(r, c);
+        queue.push([nr, nc]);
+      }
+    }
+  }
+
+  return { found: false, path: [], explored, nodesExplored: explored.length, pathLength: 0 };
+}
+
+window.BFSModule = { runBFS };
+
+================================================================
+FILE: modules\minimax.js
+================================================================
+
+// ============================================================
+//  Minimax Algorithm with Alpha-Beta Pruning
+//  For Tic-Tac-Toe: AI = 'O', Human = 'X'
+// ============================================================
+
+let nodesExplored = 0;
+
+function checkWinner(board) {
+  const wins = [
+    [0,1,2],[3,4,5],[6,7,8],
+    [0,3,6],[1,4,7],[2,5,8],
+    [0,4,8],[2,4,6]
+  ];
+  for (const [a,b,c] of wins) {
+    if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+      return { winner: board[a], line: [a,b,c] };
+    }
+  }
+  if (board.every(cell => cell !== null)) return { winner: 'draw', line: [] };
+  return null;
+}
+
+function score(board, depth) {
+  const result = checkWinner(board);
+  if (!result) return null;
+  if (result.winner === 'O') return 10 - depth;
+  if (result.winner === 'X') return depth - 10;
+  return 0;
+}
+
+function minimax(board, depth, isMaximizing, alpha, beta) {
+  nodesExplored++;
+  const s = score(board, depth);
+  if (s !== null) return s;
+
+  if (isMaximizing) {
+    let best = -Infinity;
+    for (let i = 0; i < 9; i++) {
+      if (board[i] === null) {
+        board[i] = 'O';
+        best = Math.max(best, minimax(board, depth + 1, false, alpha, beta));
+        board[i] = null;
+        alpha = Math.max(alpha, best);
+        if (beta <= alpha) break;
+      }
+    }
+    return best;
+  } else {
+    let best = Infinity;
+    for (let i = 0; i < 9; i++) {
+      if (board[i] === null) {
+        board[i] = 'X';
+        best = Math.min(best, minimax(board, depth + 1, true, alpha, beta));
+        board[i] = null;
+        beta = Math.min(beta, best);
+        if (beta <= alpha) break;
+      }
+    }
+    return best;
+  }
+}
+
+/**
+ * Get the best move for the AI ('O').
+ * @param {Array} board - Array of 9: null | 'X' | 'O'
+ * @returns {{ bestMove: number, score: number, nodesExplored: number, reasoning: string }}
+ */
+function getBestMove(board) {
+  nodesExplored = 0;
+  let bestScore = -Infinity;
+  let bestMove = -1;
+  const moveScores = [];
+
+  for (let i = 0; i < 9; i++) {
+    if (board[i] === null) {
+      board[i] = 'O';
+      const s = minimax(board, 0, false, -Infinity, Infinity);
+      board[i] = null;
+      moveScores.push({ index: i, score: s });
+      if (s > bestScore) {
+        bestScore = s;
+        bestMove = i;
+      }
+    }
+  }
+
+  // Build reasoning
+  let reasoning = '';
+  if (bestScore > 0) reasoning = 'AI found a winning move — taking it immediately.';
+  else if (bestScore === 0) reasoning = 'No winning move exists — AI chose the best draw move to avoid losing.';
+  else reasoning = 'All moves lead to a loss — AI chose the move that delays defeat longest.';
+
+  return { bestMove, score: bestScore, nodesExplored, reasoning, moveScores };
+}
+
+
+/**
+ * Check if there's a winner or draw.
+ */
+function getGameResult(board) {
+  return checkWinner(board);
+}
+
+/**
+ * Build tree for visualization (limited depth to keep it readable).
+ * Returns a node: { board, player, score, move, children[] }
+ */
+function buildTreeNode(board, depth, isMaximizing, maxDepth) {
+  const s = score(board, depth);
+  const node = {
+    board: [...board],
+    player: isMaximizing ? 'O' : 'X',
+    score: s,
+    children: []
+  };
+
+  if (s !== null || depth >= maxDepth) return node;
+
+  for (let i = 0; i < 9; i++) {
+    if (board[i] === null) {
+      board[i] = isMaximizing ? 'O' : 'X';
+      const child = buildTreeNode(board, depth + 1, !isMaximizing, maxDepth);
+      child.move = i;
+      node.children.push(child);
+      board[i] = null;
+    }
+  }
+
+  // Set score from children
+  if (node.children.length > 0) {
+    const scores = node.children.map(c => c.score).filter(s => s !== null);
+    if (scores.length > 0) {
+      node.score = isMaximizing ? Math.max(...scores) : Math.min(...scores);
+    }
+  }
+
+  return node;
+}
+
+function getTreeForMove(board, maxDepth = 2) {
+  return buildTreeNode([...board], 0, true, maxDepth);
+}
+
+window.MinimaxModule = { getBestMove, getGameResult, getTreeForMove };
+
+================================================================
+FILE: modules\csp.js
+================================================================
+
+// ============================================================
+//  CSP Backtracking Solver — Sudoku (9×9)
+//  Constraint Propagation + MRV (Minimum Remaining Values)
+// ============================================================
+
+/**
+ * Check if placing `num` at (row, col) is valid.
+ */
+function isValid(grid, row, col, num) {
+  // Row check
+  for (let c = 0; c < 9; c++) {
+    if (grid[row][c] === num) return false;
+  }
+  // Col check
+  for (let r = 0; r < 9; r++) {
+    if (grid[r][col] === num) return false;
+  }
+  // 3×3 box check
+  const boxRow = Math.floor(row / 3) * 3;
+  const boxCol = Math.floor(col / 3) * 3;
+  for (let r = boxRow; r < boxRow + 3; r++) {
+    for (let c = boxCol; c < boxCol + 3; c++) {
+      if (grid[r][c] === num) return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * Find next empty cell using MRV heuristic (fewest legal values).
+ */
+function findNextCell(grid) {
+  let bestRow = -1, bestCol = -1, bestCount = 10;
+  for (let r = 0; r < 9; r++) {
+    for (let c = 0; c < 9; c++) {
+      if (grid[r][c] === 0) {
+        let count = 0;
+        for (let n = 1; n <= 9; n++) {
+          if (isValid(grid, r, c, n)) count++;
+        }
+        if (count < bestCount) {
+          bestCount = count;
+          bestRow = r;
+          bestCol = c;
+        }
+      }
+    }
+  }
+  return [bestRow, bestCol];
+}
+
+/**
+ * Solve Sudoku with backtracking + MRV, recording each step.
+ * @param {number[][]} grid  - 9×9, 0 = empty
+ * @param {object[]}   steps - accumulator for animation steps
+ * @param {number}     backtracks - counter ref (use object)
+ * @returns {boolean}
+ */
+function solve(grid, steps, stats) {
+  const [r, c] = findNextCell(grid);
+  if (r === -1) return true; // Solved!
+
+  for (let num = 1; num <= 9; num++) {
+    if (isValid(grid, r, c, num)) {
+      grid[r][c] = num;
+      steps.push({ type: 'place', row: r, col: c, val: num });
+
+      if (solve(grid, steps, stats)) return true;
+
+      // Backtrack
+      grid[r][c] = 0;
+      stats.backtracks++;
+      steps.push({ type: 'backtrack', row: r, col: c, val: num });
+    }
+  }
+  return false;
+}
+
+/**
+ * Main entry: solve a copy of the grid and return result+steps.
+ * @param {number[][]} inputGrid
+ * @returns {{ solved: boolean, grid: number[][], steps: object[], backtracks: number, totalSteps: number }}
+ */
+function solveSudoku(inputGrid) {
+  // Deep copy
+  const grid = inputGrid.map(row => [...row]);
+  const steps = [];
+  const stats = { backtracks: 0 };
+
+  const solved = solve(grid, steps, stats);
+  return {
+    solved,
+    grid,
+    steps,
+    backtracks: stats.backtracks,
+    totalSteps: steps.length
+  };
+}
+
+/**
+ * Built-in puzzle presets (difficulty: easy, medium, hard)
+ */
+const PUZZLES = {
+  easy: [
+    [5,3,0,0,7,0,0,0,0],
+    [6,0,0,1,9,5,0,0,0],
+    [0,9,8,0,0,0,0,6,0],
+    [8,0,0,0,6,0,0,0,3],
+    [4,0,0,8,0,3,0,0,1],
+    [7,0,0,0,2,0,0,0,6],
+    [0,6,0,0,0,0,2,8,0],
+    [0,0,0,4,1,9,0,0,5],
+    [0,0,0,0,8,0,0,7,9]
+  ],
+  medium: [
+    [0,0,0,2,6,0,7,0,1],
+    [6,8,0,0,7,0,0,9,0],
+    [1,9,0,0,0,4,5,0,0],
+    [8,2,0,1,0,0,0,4,0],
+    [0,0,4,6,0,2,9,0,0],
+    [0,5,0,0,0,3,0,2,8],
+    [0,0,9,3,0,0,0,7,4],
+    [0,4,0,0,5,0,0,3,6],
+    [7,0,3,0,1,8,0,0,0]
+  ],
+  hard: [
+    [0,0,0,0,0,0,0,1,2],
+    [0,0,0,0,3,5,0,0,0],
+    [0,0,0,6,0,0,0,7,0],
+    [7,0,0,0,0,0,3,0,0],
+    [0,0,0,4,0,0,8,0,0],
+    [1,0,0,0,0,0,0,0,0],
+    [0,0,0,1,2,0,0,0,0],
+    [0,8,0,0,0,0,0,4,0],
+    [0,5,0,0,0,0,6,0,0]
+  ]
+};
+
+window.CSPModule = { solveSudoku, PUZZLES };
+
+================================================================
+FILE: pages\maze.js
+================================================================
+
+// ============================================================
+//  Maze Page Module — A* Visualizer
+// ============================================================
+
+const MazePage = (() => {
+  const ROWS = 15, COLS = 21;
+  let grid = [], startCell = [1,1], goalCell = [ROWS-2, COLS-2];
+  let isDrawing = false, drawMode = 0;
+  let animationFrames = [], animSpeed = 30;
+  let isAnimating = false, animTimer = null;
+
+  function createGrid() {
+    return Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+  }
+
+  function render(container) {
+    container.innerHTML = `
+      <div class="page-header">
+        <div class="algo-badge a-star">A* Search</div>
+        <h2>Maze Pathfinder</h2>
+        <p>Draw walls on the grid, then let A* find the optimal path.</p>
+      </div>
+      <div class="maze-controls">
+        <button id="btn-gen-maze" class="btn-primary"><span>⚡</span> Generate Maze</button>
+        <button id="btn-clear-maze" class="btn-secondary"><span>🗑️</span> Clear Grid</button>
+        <button id="btn-solve-maze" class="btn-solve"><span>🚀</span> Solve with A*</button>
+        <div class="speed-control">
+          <label>Speed</label>
+          <input type="range" id="speed-slider" min="5" max="120" value="30">
+        </div>
+      </div>
+      <div class="maze-legend">
+        <span class="legend-item"><span class="cell-demo start-demo"></span>Start</span>
+        <span class="legend-item"><span class="cell-demo goal-demo"></span>Goal</span>
+        <span class="legend-item"><span class="cell-demo wall-demo"></span>Wall</span>
+        <span class="legend-item"><span class="cell-demo explored-demo"></span>Explored</span>
+        <span class="legend-item"><span class="cell-demo path-demo"></span>Path</span>
+      </div>
+      <div class="maze-wrapper">
+        <div id="maze-grid" class="maze-grid"></div>
+      </div>
+      <div id="maze-status" class="maze-status"></div>
+    `;
+
+    buildGridDOM();
+    attachMazeEvents();
+  }
+
+  function buildGridDOM() {
+    const gridEl = document.getElementById('maze-grid');
+    if (!gridEl) return;
+    gridEl.style.gridTemplateColumns = `repeat(${COLS}, 1fr)`;
+    gridEl.innerHTML = '';
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const cell = document.createElement('div');
+        cell.className = 'maze-cell';
+        cell.dataset.r = r;
+        cell.dataset.c = c;
+        updateCellClass(cell, r, c);
+        gridEl.appendChild(cell);
+      }
+    }
+  }
+
+  function updateCellClass(cell, r, c) {
+    cell.className = 'maze-cell';
+    if (r === startCell[0] && c === startCell[1]) cell.classList.add('start');
+    else if (r === goalCell[0] && c === goalCell[1]) cell.classList.add('goal');
+    else if (grid[r][c] === 1) cell.classList.add('wall');
+  }
+
+  function updateCellById(r, c, cls) {
+    const gridEl = document.getElementById('maze-grid');
+    if (!gridEl) return;
+    const idx = r * COLS + c;
+    const cell = gridEl.children[idx];
+    if (cell) {
+      cell.className = 'maze-cell ' + cls;
+    }
+  }
+
+  function attachMazeEvents() {
+    const gridEl = document.getElementById('maze-grid');
+    if (!gridEl) return;
+
+    const speedSlider = document.getElementById('speed-slider');
+    if (speedSlider) speedSlider.addEventListener('input', e => { animSpeed = 130 - parseInt(e.target.value); });
+
+    gridEl.addEventListener('mousedown', e => {
+      if (isAnimating) return;
+      const cell = e.target.closest('.maze-cell');
+      if (!cell) return;
+      const r = +cell.dataset.r, c = +cell.dataset.c;
+      if ((r === startCell[0] && c === startCell[1]) || (r === goalCell[0] && c === goalCell[1])) return;
+      isDrawing = true;
+      drawMode = grid[r][c] === 1 ? 0 : 1;
+      toggleWall(r, c);
+    });
+    gridEl.addEventListener('mouseover', e => {
+      if (!isDrawing || isAnimating) return;
+      const cell = e.target.closest('.maze-cell');
+      if (!cell) return;
+      const r = +cell.dataset.r, c = +cell.dataset.c;
+      if ((r === startCell[0] && c === startCell[1]) || (r === goalCell[0] && c === goalCell[1])) return;
+      grid[r][c] = drawMode;
+      updateCellById(r, c, drawMode === 1 ? 'wall' : '');
+    });
+    document.addEventListener('mouseup', () => { isDrawing = false; });
+
+    document.getElementById('btn-gen-maze').addEventListener('click', () => {
+      if (isAnimating) return;
+      clearAnimation();
+      grid = window.AStarModule.generateMaze(ROWS, COLS);
+      buildGridDOM();
+      showStatus('', '');
+    });
+    document.getElementById('btn-clear-maze').addEventListener('click', () => {
+      if (isAnimating) return;
+      clearAnimation();
+      grid = createGrid();
+      buildGridDOM();
+      showStatus('', '');
+    });
+    document.getElementById('btn-solve-maze').addEventListener('click', runSolve);
+  }
+
+  function toggleWall(r, c) {
+    grid[r][c] = drawMode;
+    updateCellById(r, c, drawMode === 1 ? 'wall' : '');
+  }
+
+  function clearAnimation() {
+    if (animTimer) clearTimeout(animTimer);
+    isAnimating = false;
+    animTimer = null;
+  }
+
+  function runSolve() {
+    if (isAnimating) return;
+    // Reset visual
+    const gridEl = document.getElementById('maze-grid');
+    if (!gridEl) return;
+    [...gridEl.children].forEach(cell => {
+      const r = +cell.dataset.r, c = +cell.dataset.c;
+      updateCellById(r, c, '');
+      updateCellClass(cell, r, c);
+    });
+
+    const t0 = performance.now();
+    const result = window.AStarModule.runAStar(grid, startCell, goalCell);
+    const elapsed = (performance.now() - t0).toFixed(2);
+
+    if (!result.found) {
+      showStatus('error', `⚠️ No path found! Nodes explored: ${result.nodesExplored}`);
+      if (window.Toast) window.Toast.show('No path found — try removing some walls!', 'warning');
+      window.XAI.update({
+        algorithm: 'A* Search',
+        reason: 'Shortest path search with Manhattan heuristic — but no path exists between start and goal.',
+        whyNotMinimax: 'No adversarial game present.',
+        whyNotCSP: 'No hard constraints to satisfy.',
+        nodes: result.nodesExplored,
+        time: elapsed,
+        pathLength: 0
+      });
+      return;
+    }
+
+    isAnimating = true;
+    animateSteps(result, elapsed);
+
+    window.XAI.update({
+      algorithm: 'A* Search',
+      reason: `A* selected because this is a pathfinding problem. It combines actual cost (g) and heuristic estimate (h = Manhattan distance) to find the optimal path faster than BFS or DFS.`,
+      whyNotMinimax: 'No opponent or game logic present — Minimax requires two adversarial players.',
+      whyNotCSP: 'No constraint satisfaction required — A* handles continuous spatial navigation.',
+      nodes: result.nodesExplored,
+      time: elapsed,
+      pathLength: result.pathLength
+    });
+  }
+
+  function animateSteps(result, elapsed) {
+    let i = 0;
+    const explored = result.explored;
+    const path = result.path;
+
+    function stepExplore() {
+      if (i < explored.length) {
+        const [r, c] = explored[i];
+        if (!(r === startCell[0] && c === startCell[1]) && !(r === goalCell[0] && c === goalCell[1])) {
+          updateCellById(r, c, 'explored');
+        }
+        i++;
+        animTimer = setTimeout(stepExplore, animSpeed);
+      } else {
+        animatePath(path, 0, elapsed);
+      }
+    }
+    stepExplore();
+  }
+
+  function animatePath(path, i, elapsed) {
+    if (i >= path.length) {
+      isAnimating = false;
+      showStatus('success', `✅ Path found! Length: ${path.length} | Nodes explored: — | Time: ${elapsed}ms`);
+      if (window.Confetti) window.Confetti.burst();
+      if (window.Toast) window.Toast.show(`🗺️ A* solved! Path: ${path.length} cells in ${elapsed}ms`, 'success');
+      return;
+    }
+    const [r, c] = path[i];
+    if (!(r === startCell[0] && c === startCell[1]) && !(r === goalCell[0] && c === goalCell[1])) {
+      updateCellById(r, c, 'path');
+    }
+    animTimer = setTimeout(() => animatePath(path, i + 1, elapsed), animSpeed * 2);
+  }
+
+  function showStatus(type, msg) {
+    const el = document.getElementById('maze-status');
+    if (el) { el.className = 'maze-status ' + type; el.textContent = msg; }
+  }
+
+  grid = createGrid();
+  return { render };
+})();
+
+window.MazePage = MazePage;
+
+================================================================
+FILE: pages\game.js
+================================================================
+
+// ============================================================
+//  Game Page Module — Tic-Tac-Toe with Minimax AI
+// ============================================================
+
+const GamePage = (() => {
+  let board = Array(9).fill(null);
+  let gameOver = false;
+  let playerScore = 0, aiScore = 0, draws = 0;
+  let moveHistory = [];
+
+  function render(container) {
+    container.innerHTML = `
+      <div class="page-header">
+        <div class="algo-badge minimax">Minimax + Alpha-Beta</div>
+        <h2>AI Tic-Tac-Toe</h2>
+        <p>You are <strong>X</strong>. The AI is <strong>O</strong>. It uses Minimax — it never loses.</p>
+      </div>
+      <div class="ttt-layout">
+        <div class="ttt-left">
+          <div class="score-board">
+            <div class="score-item"><span class="score-label">You (X)</span><span id="score-player" class="score-val">0</span></div>
+            <div class="score-item draw"><span class="score-label">Draws</span><span id="score-draw" class="score-val">0</span></div>
+            <div class="score-item ai"><span class="score-label">AI (O)</span><span id="score-ai" class="score-val">0</span></div>
+          </div>
+          <div id="ttt-status" class="ttt-status">Your turn — click a cell</div>
+          <div id="ttt-board" class="ttt-board"></div>
+          <div class="ttt-buttons">
+            <button id="btn-reset-game" class="btn-primary">🔄 New Game</button>
+          </div>
+        </div>
+        <div class="ttt-right">
+          <div class="move-history-panel">
+            <h3>Move Log</h3>
+            <div id="move-log" class="move-log"></div>
+          </div>
+          <div id="ai-reasoning" class="ai-reasoning-box" style="display:none">
+            <h3>🧠 AI Reasoning</h3>
+            <p id="ai-reason-text"></p>
+            <div id="move-scores-grid"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Minimax Tree Visualizer -->
+      <div id="tree-section" class="tree-section" style="display:none">
+        <div class="tree-header">
+          <h3>🌳 Minimax Decision Tree</h3>
+          <span class="tree-subtitle">Showing AI's reasoning for the last move (depth 2)</span>
+          <div class="tree-legend">
+            <span class="tl-item tl-win">Win (+)</span>
+            <span class="tl-item tl-draw">Draw (0)</span>
+            <span class="tl-item tl-lose">Lose (-)</span>
+            <span class="tl-item tl-best">Best Move</span>
+          </div>
+        </div>
+        <div class="tree-canvas-wrap">
+          <canvas id="tree-canvas" class="tree-canvas"></canvas>
+        </div>
+      </div>
+    `;
+
+    updateBoard();
+    attachGameEvents();
+    updateScores();
+  }
+
+  function attachGameEvents() {
+    document.getElementById('btn-reset-game').addEventListener('click', resetGame);
+  }
+
+  function updateBoard() {
+    const boardEl = document.getElementById('ttt-board');
+    if (!boardEl) return;
+    boardEl.innerHTML = '';
+    board.forEach((cell, i) => {
+      const div = document.createElement('div');
+      div.className = `ttt-cell${cell ? ' taken' : ''}${cell === 'X' ? ' x-cell' : ''}${cell === 'O' ? ' o-cell' : ''}`;
+      div.textContent = cell || '';
+      div.dataset.i = i;
+      if (!cell && !gameOver) {
+        div.addEventListener('click', () => handlePlayerMove(i));
+        div.classList.add('clickable');
+      }
+      boardEl.appendChild(div);
+    });
+  }
+
+  function handlePlayerMove(i) {
+    if (board[i] || gameOver) return;
+    board[i] = 'X';
+    moveHistory.push({ player: 'You (X)', cell: i, note: 'Human choice' });
+    logMove();
+    updateBoard();
+
+    const result = window.MinimaxModule.getGameResult(board);
+    if (result) { endGame(result); return; }
+
+    // AI moves
+    setStatus("🤖 AI is thinking...");
+    const boardBefore = [...board];
+    setTimeout(() => {
+      const { bestMove, nodesExplored, reasoning, moveScores } = window.MinimaxModule.getBestMove(board);
+      board[bestMove] = 'O';
+      moveHistory.push({ player: 'AI (O)', cell: bestMove, note: reasoning });
+      logMove();
+      showAIReasoning(reasoning, moveScores, nodesExplored, boardBefore);
+      updateBoard();
+
+      const result2 = window.MinimaxModule.getGameResult(board);
+      if (result2) { endGame(result2); return; }
+      setStatus("Your turn — click a cell");
+    }, 300);
+  }
+
+  function showAIReasoning(reasoning, moveScores, nodes, boardBefore) {
+    const box = document.getElementById('ai-reasoning');
+    const text = document.getElementById('ai-reason-text');
+    const grid = document.getElementById('move-scores-grid');
+    if (!box || !text || !grid) return;
+    box.style.display = 'block';
+    text.textContent = reasoning;
+
+    // Show move scores heatmap
+    grid.innerHTML = '<div class="ms-label">Move scores (higher = better for AI):</div>';
+    const ms = document.createElement('div');
+    ms.className = 'move-scores';
+    for (let i = 0; i < 9; i++) {
+      const sq = document.createElement('div');
+      sq.className = 'ms-cell';
+      const found = moveScores ? moveScores.find(m => m.index === i) : null;
+      if (board[i] || (!found && board[i] !== null)) {
+        sq.textContent = board[i] || '—';
+        sq.classList.add('ms-taken');
+      } else if (found) {
+        sq.textContent = found.score > 0 ? '+' + found.score : found.score;
+        sq.className += found.score > 0 ? ' ms-win' : found.score < 0 ? ' ms-lose' : ' ms-draw';
+      } else {
+        sq.textContent = '—';
+      }
+      ms.appendChild(sq);
+    }
+    grid.appendChild(ms);
+
+    window.XAI.update({
+      algorithm: 'Minimax (Alpha-Beta Pruning)',
+      reason: 'This is a two-player zero-sum game. Minimax explores all possible future moves to guarantee optimal play by minimizing the opponent\'s maximum score.',
+      whyNotAStar: 'No spatial grid or shortest-path objective — A* requires a navigable environment.',
+      whyNotCSP: 'No hard constraints to satisfy — Minimax handles adversarial strategy.',
+      nodes,
+      time: '< 5',
+      pathLength: null,
+      confidence: 100
+    });
+
+    // Draw the Minimax Decision Tree
+    if (boardBefore) setTimeout(() => drawTree(boardBefore), 50);
+  }
+
+  function endGame(result) {
+    gameOver = true;
+    if (result.winner === 'X') {
+      playerScore++;
+      setStatus('🎉 You win! Congratulations!');
+      if (window.Confetti) window.Confetti.burst();
+      if (window.Toast) window.Toast.show('🎉 You beat the AI! Amazing!', 'success');
+    } else if (result.winner === 'O') {
+      aiScore++;
+      setStatus('🤖 AI wins! The Minimax algorithm is unbeatable.');
+      if (window.Toast) window.Toast.show('🤖 Minimax wins — the algorithm is perfect!', 'ai');
+    } else {
+      draws++;
+      setStatus("🤝 It's a draw! Perfect play by both sides.");
+      if (window.Toast) window.Toast.show("🤝 Draw! Both sides played optimally.", 'info');
+    }
+    updateScores();
+
+    // Highlight winning line
+    if (result.line && result.line.length) {
+      const boardEl = document.getElementById('ttt-board');
+      result.line.forEach(idx => {
+        if (boardEl && boardEl.children[idx]) {
+          boardEl.children[idx].classList.add('win-cell');
+        }
+      });
+    }
+  }
+
+  function resetGame() {
+    board = Array(9).fill(null);
+    gameOver = false;
+    moveHistory = [];
+    const box = document.getElementById('ai-reasoning');
+    if (box) box.style.display = 'none';
+    updateBoard();
+    setStatus("Your turn — click a cell");
+    logMove();
+  }
+
+  function updateScores() {
+    const sp = document.getElementById('score-player');
+    const sa = document.getElementById('score-ai');
+    const sd = document.getElementById('score-draw');
+    if (sp) sp.textContent = playerScore;
+    if (sa) sa.textContent = aiScore;
+    if (sd) sd.textContent = draws;
+  }
+
+  function setStatus(msg) {
+    const el = document.getElementById('ttt-status');
+    if (el) el.textContent = msg;
+  }
+
+  function logMove() {
+    const log = document.getElementById('move-log');
+    if (!log) return;
+    log.innerHTML = moveHistory.slice().reverse().map((m, idx) => `
+      <div class="log-entry ${m.player.startsWith('AI') ? 'ai-log' : 'player-log'}">
+        <span class="log-num">#${moveHistory.length - idx}</span>
+        <span class="log-who">${m.player}</span>
+        <span class="log-cell">Cell ${m.cell + 1}</span>
+        <span class="log-note">${m.note}</span>
+      </div>
+    `).join('');
+  }
+
+  // ---- Minimax Tree Visualizer ----
+  function drawTree(boardBefore) {
+    const section = document.getElementById('tree-section');
+    const canvas = document.getElementById('tree-canvas');
+    if (!section || !canvas) return;
+    section.style.display = 'block';
+
+    const tree = window.MinimaxModule.getTreeForMove([...boardBefore], 2);
+
+    const NODE_W = 70, NODE_H = 70, H_GAP = 12, V_GAP = 55;
+    const depth0Nodes = [tree];
+    const depth1Nodes = tree.children;
+    const depth2Nodes = depth1Nodes.flatMap(n => n.children);
+
+    const totalWidth = Math.max(
+      depth0Nodes.length * (NODE_W + H_GAP),
+      depth1Nodes.length * (NODE_W + H_GAP),
+      depth2Nodes.length * (NODE_W + H_GAP)
+    ) + 40;
+    const totalHeight = 3 * (NODE_H + V_GAP) + 30;
+
+    canvas.width = Math.max(totalWidth, 700);
+    canvas.height = totalHeight;
+
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    function nodeColor(score) {
+      if (score === null) return '#7c6af5';
+      if (score > 0) return '#00f5d4';
+      if (score < 0) return '#ff4d6d';
+      return '#f5a623';
+    }
+
+    function xPos(idx, total) {
+      const spacing = canvas.width / (total + 1);
+      return spacing * (idx + 1);
+    }
+
+    function drawNode(node, x, y, isBest) {
+      const s = node.score;
+      const color = nodeColor(s);
+
+      // Outer glow ring for best move
+      if (isBest) {
+        ctx.beginPath();
+        ctx.arc(x, y + NODE_H / 2 + 8, NODE_W / 2 + 6, 0, Math.PI * 2);
+        ctx.strokeStyle = '#f5a623';
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([4, 3]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Node background
+      ctx.fillStyle = 'rgba(10,15,30,0.9)';
+      ctx.beginPath();
+      ctx.roundRect(x - NODE_W / 2, y, NODE_W, NODE_H, 8);
+      ctx.fill();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = isBest ? 2.5 : 1.5;
+      ctx.stroke();
+
+      // Mini board inside node
+      const bSize = NODE_W - 16, bX = x - bSize / 2, bY = y + 6;
+      const cSize = bSize / 3;
+      for (let i = 0; i < 9; i++) {
+        const cr = Math.floor(i / 3), cc = i % 3;
+        const cx = bX + cc * cSize, cy = bY + cr * cSize;
+        ctx.fillStyle = 'rgba(255,255,255,0.04)';
+        ctx.fillRect(cx + 1, cy + 1, cSize - 2, cSize - 2);
+        if (node.board[i]) {
+          ctx.fillStyle = node.board[i] === 'O' ? '#7c6af5' : '#00f5d4';
+          ctx.font = `bold ${Math.floor(cSize * 0.55)}px Outfit, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(node.board[i], cx + cSize / 2, cy + cSize / 2);
+        }
+      }
+
+      // Score label
+      const label = s !== null ? (s > 0 ? `+${s}` : `${s}`) : '…';
+      ctx.fillStyle = color;
+      ctx.font = 'bold 11px JetBrains Mono, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillText(label, x, y + NODE_H + 2);
+    }
+
+    function drawConnector(x1, y1, x2, y2, color) {
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.bezierCurveTo(x1, y1 + 20, x2, y2 - 20, x2, y2);
+      ctx.strokeStyle = color || 'rgba(255,255,255,0.15)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
+
+    const rowYs = [10, 10 + NODE_H + V_GAP, 10 + 2 * (NODE_H + V_GAP)];
+
+    // Find best child (max score)
+    let bestChildIdx = 0;
+    if (depth1Nodes.length > 0) {
+      let maxScore = -Infinity;
+      depth1Nodes.forEach((n, i) => {
+        if ((n.score ?? -Infinity) > maxScore) { maxScore = n.score; bestChildIdx = i; }
+      });
+    }
+
+    // Draw depth 0 (root)
+    const rootX = xPos(0, 1);
+    drawNode(tree, rootX, rowYs[0], false);
+
+    // Draw depth 1 + connectors
+    depth1Nodes.forEach((node, i) => {
+      const nx = xPos(i, depth1Nodes.length);
+      drawConnector(rootX, rowYs[0] + NODE_H, nx, rowYs[1], nodeColor(node.score));
+      drawNode(node, nx, rowYs[1], i === bestChildIdx);
+    });
+
+    // Draw depth 2 + connectors
+    let d2idx = 0;
+    depth1Nodes.forEach((parent, pi) => {
+      const px = xPos(pi, depth1Nodes.length);
+      parent.children.forEach((child) => {
+        const cx2 = xPos(d2idx, depth2Nodes.length);
+        drawConnector(px, rowYs[1] + NODE_H, cx2, rowYs[2], nodeColor(child.score));
+        drawNode(child, cx2, rowYs[2], false);
+        d2idx++;
+      });
+    });
+  }
+
+  return { render };
+})();
+
+window.GamePage = GamePage;
+
+================================================================
+FILE: pages\sudoku.js
+================================================================
+
+// ============================================================
+//  Sudoku Page Module — CSP Backtracking Visualizer
+// ============================================================
+
+const SudokuPage = (() => {
+  let currentGrid = null;
+  let originalGrid = null;
+  let isAnimating = false;
+  let animTimer = null;
+  let animSpeed = 20;
+
+  function render(container) {
+    container.innerHTML = `
+      <div class="page-header">
+        <div class="algo-badge csp">CSP Backtracking</div>
+        <h2>Sudoku Solver</h2>
+        <p>Select a difficulty or enter your own puzzle. Watch CSP backtracking solve it live.</p>
+      </div>
+      <div class="sudoku-controls">
+        <div class="difficulty-btns">
+          <button class="btn-diff active" data-diff="easy">Easy</button>
+          <button class="btn-diff" data-diff="medium">Medium</button>
+          <button class="btn-diff" data-diff="hard">Hard</button>
+        </div>
+        <button id="btn-solve-sudoku" class="btn-solve"><span>🧩</span> Solve with CSP</button>
+        <button id="btn-instant-solve" class="btn-secondary"><span>⚡</span> Instant Solve</button>
+        <button id="btn-reset-sudoku" class="btn-secondary"><span>🔄</span> Reset</button>
+        <div class="speed-control">
+          <label>Anim Speed</label>
+          <input type="range" id="sudoku-speed" min="5" max="100" value="20">
+        </div>
+      </div>
+      <div class="sudoku-wrapper">
+        <div id="sudoku-grid" class="sudoku-grid"></div>
+        <div class="sudoku-sidebar">
+          <div class="sudoku-stat-card">
+            <div class="stat-icon">📊</div>
+            <div class="stat-label">Steps Taken</div>
+            <div class="stat-val" id="stat-steps">—</div>
+          </div>
+          <div class="sudoku-stat-card">
+            <div class="stat-icon">↩️</div>
+            <div class="stat-label">Backtracks</div>
+            <div class="stat-val" id="stat-backtracks">—</div>
+          </div>
+          <div class="sudoku-stat-card">
+            <div class="stat-icon">⏱️</div>
+            <div class="stat-label">Time (ms)</div>
+            <div class="stat-val" id="stat-time">—</div>
+          </div>
+          <div class="csp-explanation">
+            <h4>How CSP Works</h4>
+            <ul>
+              <li>🟢 <strong>Place</strong> — try a number</li>
+              <li>🔴 <strong>Backtrack</strong> — constraint violated, try next</li>
+              <li>✅ <strong>Done</strong> — all constraints satisfied</li>
+            </ul>
+            <p>MRV heuristic: always picks the cell with the <em>fewest valid options</em> first.</p>
+          </div>
+        </div>
+      </div>
+      <div id="sudoku-status" class="maze-status"></div>
+    `;
+
+    loadDifficulty('easy');
+    attachSudokuEvents();
+  }
+
+  function attachSudokuEvents() {
+    document.querySelectorAll('.btn-diff').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (isAnimating) return;
+        document.querySelectorAll('.btn-diff').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        loadDifficulty(btn.dataset.diff);
+      });
+    });
+
+    const speedSlider = document.getElementById('sudoku-speed');
+    if (speedSlider) speedSlider.addEventListener('input', e => { animSpeed = 110 - parseInt(e.target.value); });
+
+    document.getElementById('btn-solve-sudoku').addEventListener('click', solveAnimated);
+    document.getElementById('btn-instant-solve').addEventListener('click', solveInstant);
+    document.getElementById('btn-reset-sudoku').addEventListener('click', () => {
+      if (animTimer) clearTimeout(animTimer);
+      isAnimating = false;
+      currentGrid = originalGrid.map(r => [...r]);
+      buildGridDOM();
+      resetStats();
+      setStatus('', '');
+    });
+  }
+
+  function loadDifficulty(diff) {
+    if (animTimer) clearTimeout(animTimer);
+    isAnimating = false;
+    const puzzle = window.CSPModule.PUZZLES[diff];
+    originalGrid = puzzle.map(r => [...r]);
+    currentGrid = puzzle.map(r => [...r]);
+    buildGridDOM();
+    resetStats();
+    setStatus('', '');
+  }
+
+  function buildGridDOM() {
+    const gridEl = document.getElementById('sudoku-grid');
+    if (!gridEl) return;
+    gridEl.innerHTML = '';
+    for (let r = 0; r < 9; r++) {
+      for (let c = 0; c < 9; c++) {
+        const cell = document.createElement('div');
+        cell.className = 'sudoku-cell';
+        cell.id = `sc-${r}-${c}`;
+        // Box border highlighting
+        const boxR = Math.floor(r / 3), boxC = Math.floor(c / 3);
+        if ((boxR + boxC) % 2 === 0) cell.classList.add('box-even');
+        else cell.classList.add('box-odd');
+
+        if (currentGrid[r][c] !== 0) {
+          cell.textContent = currentGrid[r][c];
+          cell.classList.add('given');
+        } else {
+          cell.textContent = '';
+        }
+        gridEl.appendChild(cell);
+      }
+    }
+  }
+
+  function setCellValue(r, c, val, cls) {
+    const cell = document.getElementById(`sc-${r}-${c}`);
+    if (!cell) return;
+    cell.textContent = val === 0 ? '' : val;
+    // keep given class
+    if (!cell.classList.contains('given')) {
+      cell.className = `sudoku-cell ${(Math.floor(r/3) + Math.floor(c/3)) % 2 === 0 ? 'box-even' : 'box-odd'} ${cls}`;
+    }
+  }
+
+  function solveInstant() {
+    if (isAnimating) return;
+    const gridCopy = originalGrid.map(r => [...r]);
+    const t0 = performance.now();
+    const result = window.CSPModule.solveSudoku(gridCopy);
+    const elapsed = (performance.now() - t0).toFixed(2);
+
+    if (!result.solved) { setStatus('error', '⚠️ Puzzle has no solution!'); return; }
+
+    // Instantly fill grid
+    for (let r = 0; r < 9; r++) {
+      for (let c = 0; c < 9; c++) {
+        if (originalGrid[r][c] === 0) {
+          setCellValue(r, c, result.grid[r][c], 'solved-cell');
+        }
+      }
+    }
+    document.getElementById('stat-steps').textContent = result.totalSteps;
+    document.getElementById('stat-backtracks').textContent = result.backtracks;
+    document.getElementById('stat-time').textContent = elapsed;
+    setStatus('success', `✅ Solved instantly! ${result.totalSteps} steps, ${result.backtracks} backtracks, ${elapsed}ms`);
+    if (window.Confetti) window.Confetti.burst();
+    if (window.Toast) window.Toast.show(`🧩 Sudoku solved in ${elapsed}ms!`, 'success');
+    updateXAI(result, elapsed);
+  }
+
+  function solveAnimated() {
+    if (isAnimating) return;
+    // Reset visual to original
+    currentGrid = originalGrid.map(r => [...r]);
+    buildGridDOM();
+    resetStats();
+
+    const gridCopy = originalGrid.map(r => [...r]);
+    const t0 = performance.now();
+    const result = window.CSPModule.solveSudoku(gridCopy);
+    const elapsed = (performance.now() - t0).toFixed(2);
+
+    if (!result.solved) { setStatus('error', '⚠️ Puzzle has no solution!'); return; }
+
+    isAnimating = true;
+    playSteps(result.steps, 0, result, elapsed);
+    updateXAI(result, elapsed);
+  }
+
+  function playSteps(steps, i, result, elapsed) {
+    if (i >= steps.length) {
+      isAnimating = false;
+      document.getElementById('stat-steps').textContent = result.totalSteps;
+      document.getElementById('stat-backtracks').textContent = result.backtracks;
+      document.getElementById('stat-time').textContent = elapsed;
+      setStatus('success', `✅ Solved! ${result.totalSteps} steps, ${result.backtracks} backtracks, ${elapsed}ms`);
+      if (window.Confetti) window.Confetti.burst();
+      if (window.Toast) window.Toast.show(`🧩 CSP solved the puzzle in ${result.backtracks} backtracks!`, 'success');
+      return;
+    }
+    const step = steps[i];
+    if (step.type === 'place') {
+      setCellValue(step.row, step.col, step.val, 'placing');
+      // Update live counters
+      const sEl = document.getElementById('stat-steps');
+      if (sEl) sEl.textContent = i + 1;
+    } else if (step.type === 'backtrack') {
+      setCellValue(step.row, step.col, 0, 'backtracking');
+      const bEl = document.getElementById('stat-backtracks');
+      if (bEl) bEl.textContent = parseInt(bEl.textContent || '0') + 1;
+    }
+    animTimer = setTimeout(() => playSteps(steps, i + 1, result, elapsed), animSpeed);
+  }
+
+  function resetStats() {
+    ['stat-steps','stat-backtracks','stat-time'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = '—';
+    });
+  }
+
+  function setStatus(type, msg) {
+    const el = document.getElementById('sudoku-status');
+    if (el) { el.className = 'maze-status ' + type; el.textContent = msg; }
+  }
+
+  function updateXAI(result, elapsed) {
+    window.XAI.update({
+      algorithm: 'CSP — Backtracking + MRV Heuristic',
+      reason: 'Sudoku is a classic Constraint Satisfaction Problem. Each cell is a variable; row, column, and box uniqueness are the constraints. Backtracking with MRV (Minimum Remaining Values) heuristic efficiently prunes the search space.',
+      whyNotAStar: 'No spatial navigation needed — there is no “shortest path” objective. A* needs a start and goal cell, not 81 constrained variables.',
+      whyNotMinimax: 'No opponent or adversarial strategy — all constraints are static. Minimax would face O(9^81) branching without constraint pruning.',
+      nodes: result.totalSteps,
+      time: elapsed,
+      pathLength: null,
+      confidence: 100
+    });
+  }
+
+  return { render };
+})();
+
+window.SudokuPage = SudokuPage;
+
+================================================================
+FILE: pages\race.js
+================================================================
+
+// ============================================================
+//  Race Page — BFS vs A* Live Race
+// ============================================================
+
+const RacePage = (() => {
+  const ROWS = 15, COLS = 21;
+  let sharedGrid = [], startCell = [1,1], goalCell = [ROWS-2, COLS-2];
+  let raceRunning = false, raceFinished = false;
+  let bfsTimer = null, astarTimer = null;
+  let animSpeed = 18;
+
+  // Race state
+  let bfsExplored = [], bfsPath = [], bfsDone = false;
+  let astarExplored = [], astarPath = [], astarDone = false;
+  let bfsIdx = 0, astarIdx = 0;
+  let bfsPathIdx = 0, astarPathIdx = 0;
+  let startTime = 0;
+  let bfsWinTime = 0, astarWinTime = 0;
+  let bfsNodeCount = 0, astarNodeCount = 0;
+  let winner = null;
+
+  function createGrid() {
+    return Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+  }
+
+  function render(container) {
+    container.innerHTML = `
+      <div class="page-header">
+        <div class="algo-badge a-star">Algorithm Race</div>
+        <h2>🥊 BFS vs A* — Live Race</h2>
+        <p>Both algorithms race on the <strong>same maze</strong>. Watch A*'s heuristic crush BFS!</p>
+      </div>
+
+      <div class="race-controls">
+        <button id="btn-gen-race" class="btn-primary">⚡ Generate Maze</button>
+        <button id="btn-start-race" class="btn-solve">🏁 Start Race!</button>
+        <button id="btn-reset-race" class="btn-secondary">🔄 Reset</button>
+        <div class="speed-control">
+          <label>Speed</label>
+          <input type="range" id="race-speed" min="5" max="80" value="18">
+        </div>
+      </div>
+
+      <!-- Race Scoreboard -->
+      <div class="race-scoreboard">
+        <div class="race-lane bfs-lane">
+          <div class="race-lane-header">
+            <span class="race-algo-name">🔵 BFS</span>
+            <span class="race-tag">Breadth-First Search</span>
+          </div>
+          <div class="race-stats-row">
+            <div class="race-stat"><span id="bfs-nodes">0</span><span>Nodes</span></div>
+            <div class="race-stat"><span id="bfs-path">—</span><span>Path</span></div>
+            <div class="race-stat"><span id="bfs-time">—</span><span>Time (ms)</span></div>
+          </div>
+          <div class="race-status-text" id="bfs-status">Waiting...</div>
+        </div>
+
+        <div class="race-vs">VS</div>
+
+        <div class="race-lane astar-lane">
+          <div class="race-lane-header">
+            <span class="race-algo-name">🟢 A*</span>
+            <span class="race-tag">A* Heuristic Search</span>
+          </div>
+          <div class="race-stats-row">
+            <div class="race-stat"><span id="astar-nodes">0</span><span>Nodes</span></div>
+            <div class="race-stat"><span id="astar-path">—</span><span>Path</span></div>
+            <div class="race-stat"><span id="astar-time">—</span><span>Time (ms)</span></div>
+          </div>
+          <div class="race-status-text" id="astar-status">Waiting...</div>
+        </div>
+      </div>
+
+      <!-- Winner Banner (hidden initially) -->
+      <div id="race-winner-banner" class="race-winner-banner" style="display:none"></div>
+
+      <!-- Dual Grids -->
+      <div class="race-grids">
+        <div class="race-grid-wrapper">
+          <div class="race-grid-label bfs-label">🔵 BFS Exploration</div>
+          <div id="bfs-grid" class="maze-grid race-maze-grid"></div>
+        </div>
+        <div class="race-grid-wrapper">
+          <div class="race-grid-label astar-label">🟢 A* Exploration</div>
+          <div id="astar-grid" class="maze-grid race-maze-grid"></div>
+        </div>
+      </div>
+
+      <!-- Comparison insight -->
+      <div class="race-insight" id="race-insight" style="display:none">
+        <h4>📊 Race Analysis</h4>
+        <div id="race-insight-content"></div>
+      </div>
+    `;
+
+    sharedGrid = window.AStarModule.generateMaze(ROWS, COLS);
+    buildBothGrids();
+    attachRaceEvents();
+
+    window.XAI.update({
+      algorithm: 'A* Search',
+      reason: 'A* wins races because it uses heuristic (h = Manhattan distance) to prioritize cells closer to the goal. BFS blindly explores all directions equally.',
+      whyNotMinimax: 'No adversarial game — this is path search.',
+      whyNotCSP: 'No constraint satisfaction — this is navigation.',
+      nodes: '—', time: '—', pathLength: null, confidence: 100
+    });
+  }
+
+  function buildBothGrids() {
+    buildGrid('bfs-grid');
+    buildGrid('astar-grid');
+  }
+
+  function buildGrid(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.style.gridTemplateColumns = `repeat(${COLS}, 1fr)`;
+    el.innerHTML = '';
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const cell = document.createElement('div');
+        cell.className = 'maze-cell';
+        cell.id = `${id}-${r}-${c}`;
+        applyBaseClass(cell, r, c);
+        el.appendChild(cell);
+      }
+    }
+  }
+
+  function applyBaseClass(cell, r, c) {
+    cell.className = 'maze-cell';
+    if (r === startCell[0] && c === startCell[1]) cell.classList.add('start');
+    else if (r === goalCell[0] && c === goalCell[1]) cell.classList.add('goal');
+    else if (sharedGrid[r][c] === 1) cell.classList.add('wall');
+  }
+
+  function setCellClass(gridId, r, c, cls) {
+    const cell = document.getElementById(`${gridId}-${r}-${c}`);
+    if (!cell) return;
+    if ((r === startCell[0] && c === startCell[1]) || (r === goalCell[0] && c === goalCell[1])) return;
+    cell.className = 'maze-cell ' + cls;
+  }
+
+  function attachRaceEvents() {
+    document.getElementById('btn-gen-race').addEventListener('click', () => {
+      if (raceRunning) return;
+      stopRace();
+      sharedGrid = window.AStarModule.generateMaze(ROWS, COLS);
+      buildBothGrids();
+      resetRaceState();
+    });
+
+    document.getElementById('btn-reset-race').addEventListener('click', () => {
+      stopRace();
+      buildBothGrids();
+      resetRaceState();
+    });
+
+    document.getElementById('btn-start-race').addEventListener('click', startRace);
+
+    document.getElementById('race-speed').addEventListener('input', e => {
+      animSpeed = 90 - parseInt(e.target.value);
+    });
+  }
+
+  function resetRaceState() {
+    bfsExplored = []; bfsPath = []; bfsDone = false; bfsIdx = 0; bfsPathIdx = 0;
+    astarExplored = []; astarPath = []; astarDone = false; astarIdx = 0; astarPathIdx = 0;
+    winner = null; raceFinished = false; bfsNodeCount = 0; astarNodeCount = 0;
+    setEl('bfs-nodes', '0'); setEl('astar-nodes', '0');
+    setEl('bfs-path', '—'); setEl('astar-path', '—');
+    setEl('bfs-time', '—'); setEl('astar-time', '—');
+    setEl('bfs-status', 'Waiting...'); setEl('astar-status', 'Waiting...');
+    const banner = document.getElementById('race-winner-banner');
+    if (banner) banner.style.display = 'none';
+    const insight = document.getElementById('race-insight');
+    if (insight) insight.style.display = 'none';
+    document.querySelectorAll('.race-lane').forEach(l => l.classList.remove('race-won', 'race-lost'));
+  }
+
+  function startRace() {
+    if (raceRunning || raceFinished) {
+      stopRace();
+      buildBothGrids();
+      resetRaceState();
+    }
+
+    // Run both algorithms upfront to get steps
+    const t0 = performance.now();
+    const bfsResult = window.BFSModule.runBFS(sharedGrid, startCell, goalCell);
+    const bfsComputeTime = performance.now() - t0;
+
+    const t1 = performance.now();
+    const astarResult = window.AStarModule.runAStar(sharedGrid, startCell, goalCell);
+    const astarComputeTime = performance.now() - t1;
+
+    bfsExplored = bfsResult.explored;
+    bfsPath = bfsResult.path;
+    astarExplored = astarResult.explored;
+    astarPath = astarResult.path;
+
+    raceRunning = true;
+    startTime = performance.now();
+
+    setEl('bfs-status', '🔵 Searching...');
+    setEl('astar-status', '🟢 Searching...');
+
+    // Animate both grids in parallel with independent timers
+    animateBFS(bfsResult, bfsComputeTime);
+    animateAStar(astarResult, astarComputeTime);
+  }
+
+  function animateBFS(result, computeTime) {
+    let i = 0;
+    function step() {
+      if (i < result.explored.length) {
+        const [r, c] = result.explored[i];
+        setCellClass('bfs-grid', r, c, 'explored');
+        bfsNodeCount = i + 1;
+        setEl('bfs-nodes', bfsNodeCount);
+        i++;
+        bfsTimer = setTimeout(step, animSpeed);
+      } else {
+        // Animate path
+        animateBFSPath(result.path, 0, computeTime);
+      }
+    }
+    step();
+  }
+
+  function animateBFSPath(path, i, computeTime) {
+    if (i >= path.length) {
+      bfsDone = true;
+      const elapsed = computeTime.toFixed(1);
+      bfsWinTime = parseFloat(elapsed);
+      setEl('bfs-path', path.length + ' cells');
+      setEl('bfs-time', elapsed + ' ms');
+      setEl('bfs-status', '✅ Done!');
+      checkRaceFinished();
+      return;
+    }
+    const [r, c] = path[i];
+    setCellClass('bfs-grid', r, c, 'path');
+    bfsTimer = setTimeout(() => animateBFSPath(path, i + 1, computeTime), animSpeed * 1.5);
+  }
+
+  function animateAStar(result, computeTime) {
+    let i = 0;
+    function step() {
+      if (i < result.explored.length) {
+        const [r, c] = result.explored[i];
+        setCellClass('astar-grid', r, c, 'explored');
+        astarNodeCount = i + 1;
+        setEl('astar-nodes', astarNodeCount);
+        i++;
+        astarTimer = setTimeout(step, animSpeed);
+      } else {
+        animateAStarPath(result.path, 0, computeTime);
+      }
+    }
+    step();
+  }
+
+  function animateAStarPath(path, i, computeTime) {
+    if (i >= path.length) {
+      astarDone = true;
+      const elapsed = computeTime.toFixed(1);
+      astarWinTime = parseFloat(elapsed);
+      setEl('astar-path', path.length + ' cells');
+      setEl('astar-time', elapsed + ' ms');
+      setEl('astar-status', '✅ Done!');
+      checkRaceFinished();
+      return;
+    }
+    const [r, c] = path[i];
+    setCellClass('astar-grid', r, c, 'path');
+    astarTimer = setTimeout(() => animateAStarPath(path, i + 1, computeTime), animSpeed * 1.5);
+  }
+
+  function checkRaceFinished() {
+    if (!bfsDone || !astarDone) return;
+    raceRunning = false; raceFinished = true;
+
+    const bfsNodes = bfsExplored.length;
+    const astarNodes = astarExplored.length;
+    const nodesSaved = bfsNodes - astarNodes;
+    const pctFaster = Math.round((nodesSaved / bfsNodes) * 100);
+
+    // Determine winner (fewer nodes explored = smarter search)
+    const bfsLane = document.querySelector('.bfs-lane');
+    const astarLane = document.querySelector('.astar-lane');
+
+    if (astarNodes < bfsNodes) {
+      winner = 'A*';
+      if (astarLane) astarLane.classList.add('race-won');
+      if (bfsLane) bfsLane.classList.add('race-lost');
+      showBanner(`🏆 A* WINS! Explored ${nodesSaved} fewer nodes (${pctFaster}% smarter)`, 'astar');
+    } else {
+      winner = 'BFS';
+      if (bfsLane) bfsLane.classList.add('race-won');
+      if (astarLane) astarLane.classList.add('race-lost');
+      showBanner('🏆 BFS wins this one — unusual case!', 'bfs');
+    }
+
+    if (window.Confetti) window.Confetti.burst();
+    if (window.Toast) window.Toast.show(`🏁 Race over! ${winner} wins with ${Math.min(bfsNodes, astarNodes)} nodes`, 'success');
+
+    // Show insight
+    showInsight(bfsNodes, astarNodes, bfsPath.length, astarPath.length, nodesSaved, pctFaster);
+
+    // Update XAI
+    window.XAI.update({
+      algorithm: 'A* Search',
+      reason: `A* explored only ${astarNodes} nodes vs BFS's ${bfsNodes} — ${pctFaster}% fewer! This is because A* uses the Manhattan heuristic h(n) = |row_goal - row_curr| + |col_goal - col_curr| to prioritize cells closer to the goal, while BFS blindly expands all neighbors equally.`,
+      whyNotMinimax: 'No adversarial game present.',
+      whyNotCSP: 'No hard constraints — spatial navigation.',
+      nodes: astarNodes, time: astarWinTime, pathLength: astarPath.length, confidence: 100
+    });
+  }
+
+  function showBanner(msg, type) {
+    const banner = document.getElementById('race-winner-banner');
+    if (!banner) return;
+    banner.textContent = msg;
+    banner.className = `race-winner-banner race-banner-${type}`;
+    banner.style.display = 'block';
+    banner.style.animation = 'none';
+    requestAnimationFrame(() => { banner.style.animation = ''; });
+  }
+
+  function showInsight(bfsN, astarN, bfsP, astarP, saved, pct) {
+    const el = document.getElementById('race-insight');
+    const content = document.getElementById('race-insight-content');
+    if (!el || !content) return;
+
+    content.innerHTML = `
+      <div class="insight-grid">
+        <div class="insight-item">
+          <span class="insight-label">🔵 BFS Nodes</span>
+          <div class="insight-bar-wrap">
+            <div class="insight-bar bfs-bar" style="width:100%"></div>
+            <span>${bfsN}</span>
+          </div>
+        </div>
+        <div class="insight-item">
+          <span class="insight-label">🟢 A* Nodes</span>
+          <div class="insight-bar-wrap">
+            <div class="insight-bar astar-bar" style="width:${Math.round((astarN/bfsN)*100)}%"></div>
+            <span>${astarN}</span>
+          </div>
+        </div>
+        <div class="insight-item">
+          <span class="insight-label">📏 BFS Path</span>
+          <div class="insight-bar-wrap">
+            <div class="insight-bar path-bar" style="width:100%"></div>
+            <span>${bfsP} cells</span>
+          </div>
+        </div>
+        <div class="insight-item">
+          <span class="insight-label">📏 A* Path</span>
+          <div class="insight-bar-wrap">
+            <div class="insight-bar path-bar-a" style="width:${Math.round((astarP/bfsP)*100)}%"></div>
+            <span>${astarP} cells</span>
+          </div>
+        </div>
+      </div>
+      <div class="insight-conclusion">
+        💡 <strong>Why A* wins:</strong> A* used heuristic guidance to skip ${saved} unnecessary nodes (${pct}% reduction).
+        BFS explores like a flood — it doesn't know which direction leads to the goal.
+        A* always prioritizes cells with lower f = g + h, heading straight toward the target.
+      </div>
+    `;
+    el.style.display = 'block';
+  }
+
+  function stopRace() {
+    if (bfsTimer) clearTimeout(bfsTimer);
+    if (astarTimer) clearTimeout(astarTimer);
+    raceRunning = false;
+  }
+
+  function setEl(id, val) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  }
+
+  sharedGrid = createGrid();
+  return { render };
+})();
+
+window.RacePage = RacePage;

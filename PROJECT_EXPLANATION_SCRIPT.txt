@@ -1,0 +1,289 @@
+================================================================
+   HYBRID AI DECISION ENGINE — VIVA / PROJECT EXPLANATION SCRIPT
+   For: Professor Presentation | Subject: Artificial Intelligence
+================================================================
+
+================================================================
+  SECTION 1 — OPENING STATEMENT (Say This First)
+================================================================
+
+"Good morning/afternoon Professor.
+
+My project is called the 'Hybrid AI Decision Engine.'
+
+The core idea is simple but powerful —
+Instead of building one AI algorithm, I built a system that
+AUTOMATICALLY SELECTS THE BEST ALGORITHM based on the type of
+problem given to it.
+
+If the problem is a maze      → it uses A* Search
+If the problem is a game      → it uses Minimax
+If the problem is a puzzle    → it uses CSP (Constraint Satisfaction)
+
+And after solving, it EXPLAINS WHY it chose that algorithm —
+this is called Explainable AI, or XAI."
+
+================================================================
+  SECTION 2 — TOPICS COVERED (Curriculum Mapping)
+================================================================
+
+UNIT 1 — Problem Formulation & Intelligent Agents
+  ✔ State space representation
+  ✔ Problem formulation (start state, goal state, operators)
+  ✔ Intelligent agent design
+  ✔ Problem classifier (maps input type → algorithm)
+
+UNIT 2 — Search Algorithms & Heuristics
+  ✔ A* Search with Manhattan distance heuristic
+  ✔ BFS (Breadth-First Search) — used in Race Mode comparison
+  ✔ Heuristic function: h(n) = |row_goal - row| + |col_goal - col|
+  ✔ f(n) = g(n) + h(n) — cost function explanation
+
+UNIT 3 — Adversarial Search & Constraint Satisfaction
+  ✔ Minimax algorithm with Alpha-Beta Pruning
+  ✔ Two-player zero-sum game model
+  ✔ CSP (Backtracking + MRV Heuristic)
+  ✔ Constraint propagation for Sudoku
+
+EXTRA — Explainable AI (XAI)
+  ✔ Why this algorithm was chosen
+  ✔ Why NOT the other algorithms (comparative reasoning)
+  ✔ Time & Space complexity: Big-O analysis
+  ✔ Confidence score
+  ✔ What-If analysis (what if the wrong algorithm was used)
+
+================================================================
+  SECTION 3 — FEATURES LIST (What You Built)
+================================================================
+
+--- CORE MODULES ---
+
+1. PROBLEM CLASSIFIER
+   - Automatically detects problem type from user input
+   - Routes to: A* / Minimax / CSP
+
+2. A* PATHFINDER (Maze Solver)
+   - Interactive grid where user can draw walls
+   - Generates random mazes using DFS algorithm
+   - Animates A* step-by-step with explored + path cells
+   - Shows nodes explored, time taken, path length
+
+3. MINIMAX TIC-TAC-TOE (AI Game)
+   - Unbeatable AI using Minimax + Alpha-Beta Pruning
+   - Move score heatmap (shows score of each possible move)
+   - Score board tracking wins/draws/losses
+   - AI reasoning text after every move
+
+4. CSP SUDOKU SOLVER
+   - Backtracking + MRV (Minimum Remaining Values) heuristic
+   - Animated solve (watch it fill cell by cell)
+   - Instant solve mode
+   - Backtracks counter + steps counter
+
+--- UI / XAI FEATURES ---
+
+5. EXPLAINABLE AI PANEL (XAI)
+   - Algorithm name with colored badge
+   - "Why this algorithm" explanation
+   - "Why NOT the other algorithms" section
+   - Confidence Meter (animated progress bar)
+   - Big-O Complexity Table (Time & Space)
+   - Live Performance metrics (nodes, time, path)
+   - What-If Mode: "What if wrong algorithm was used?"
+   - Voice Explanation (Text-to-Speech)
+
+6. BFS vs A* RACE MODE
+   - Both algorithms run on the SAME maze simultaneously
+   - Side-by-side animated grids
+   - Live node counters for each
+   - Winner banner + confetti
+   - Comparison insight chart (bar graph)
+
+7. MINIMAX DECISION TREE VISUALIZER
+   - Canvas-drawn tree after each AI move
+   - Each node shows a mini board state
+   - Color-coded: Green=Win, Red=Lose, Yellow=Draw
+   - Best move highlighted with gold ring
+   - Depth 2 tree showing AI's look-ahead reasoning
+
+--- POLISH FEATURES ---
+
+8. Toast Notifications (bottom-right popups)
+9. Confetti animation on every solve
+10. Animated particle background (mouse-reactive)
+11. Voice TTS explanation of algorithm reasoning
+12. Keyboard shortcuts (M=Maze, G=Game, S=Sudoku)
+13. Screen transition animations
+14. Glassmorphism dark UI with neon accents
+
+================================================================
+  SECTION 4 — HOW TO EXPLAIN EACH MODULE TO PROFESSOR
+================================================================
+
+--- A* PATHFINDER ---
+
+"Professor, A* is an informed search algorithm.
+It uses a heuristic function h(n) = Manhattan distance
+to estimate the cost from the current cell to the goal.
+
+The total cost is f(n) = g(n) + h(n)
+where g(n) is the actual cost from start to current cell.
+
+A* always expands the node with the LOWEST f(n) value first,
+which is why it finds the OPTIMAL (shortest) path.
+
+Here you can see in real-time — the purple cells are explored,
+and the teal cells are the final optimal path."
+
+--- MINIMAX ---
+
+"Professor, Minimax is used for two-player zero-sum games.
+
+The AI is the MAX player — it tries to MAXIMIZE its score.
+The human is the MIN player — it tries to MINIMIZE the AI's score.
+
+Minimax explores all possible future game states recursively
+and chooses the move with the best outcome regardless of what
+the opponent does.
+
+I also implemented Alpha-Beta Pruning, which cuts branches
+that cannot affect the final decision — reducing time from
+O(b^m) to O(b^(m/2)) in the best case.
+
+This heatmap shows the score for each possible move —
+green means the AI wins, red means it loses."
+
+--- CSP SUDOKU ---
+
+"Professor, Sudoku is a classic Constraint Satisfaction Problem.
+
+Variables: 81 cells (each is a variable)
+Domain: digits 1–9
+Constraints: No digit repeats in any row, column, or 3×3 box
+
+I implemented backtracking search with the MRV heuristic —
+Minimum Remaining Values — which always picks the cell with
+the FEWEST valid options first.
+
+This dramatically reduces the search space — you can see
+the animation filling cells and backtracking when it hits
+a dead end."
+
+--- BFS vs A* RACE ---
+
+"Professor, I added a Race Mode to visually demonstrate
+WHY heuristic search is better than uninformed search.
+
+BFS explores every cell equally in all directions — a flood fill.
+A* uses the Manhattan heuristic to go DIRECTLY toward the goal.
+
+As you can see, A* explores far fewer nodes — typically 60-80%
+fewer — while finding the same optimal path length.
+
+This is the entire point of informed search: the heuristic
+guides the search and saves massive computation."
+
+--- MINIMAX TREE ---
+
+"Professor, this decision tree shows how Minimax thinks
+before making a move.
+
+Each node is a possible game state. The AI looks 2 moves ahead.
+Green nodes are winning states for the AI.
+Red nodes are losing states.
+The gold-bordered node is the move the AI chose.
+
+This is how the AI guarantees it never loses —
+it always picks the path toward green nodes."
+
+================================================================
+  SECTION 5 — EXPECTED PROFESSOR QUESTIONS & ANSWERS
+================================================================
+
+Q: What is the time complexity of A*?
+A: "O(b^d) where b is branching factor and d is solution depth.
+   With a good heuristic, it is much faster in practice."
+
+Q: Is your heuristic admissible?
+A: "Yes Professor. Manhattan distance never overestimates the
+   real cost on a grid — it is an admissible heuristic."
+
+Q: What is Alpha-Beta Pruning?
+A: "It is an optimization for Minimax. It maintains two values
+   alpha (best for MAX) and beta (best for MIN). When beta <= alpha,
+   we prune the remaining branches as they cannot affect the result."
+
+Q: What is the MRV heuristic in CSP?
+A: "Minimum Remaining Values — we always assign the variable
+   (cell) with the fewest valid options first. This catches
+   failures earlier and reduces backtracking."
+
+Q: What makes this a 'Hybrid' AI?
+A: "The system contains a problem classifier that analyzes
+   the input and automatically selects the most appropriate
+   algorithm. It uses multiple AI paradigms — uninformed search,
+   heuristic search, adversarial search, and CSP — unified under
+   one intelligent routing system."
+
+Q: What is Explainable AI?
+A: "XAI means the AI explains its decisions in human-understandable
+   terms. My panel shows WHY an algorithm was chosen, why the
+   others were NOT chosen, the complexity tradeoffs, and a
+   what-if analysis — making the AI transparent and trustworthy."
+
+================================================================
+  SECTION 6 — CLOSING STATEMENT
+================================================================
+
+"In summary Professor,
+
+This project covers:
+✔ Unit 1: Problem formulation and intelligent agent design
+✔ Unit 2: A* heuristic search with BFS comparison
+✔ Unit 3: Minimax, Alpha-Beta Pruning, and CSP backtracking
+
+And goes beyond the syllabus with:
+✔ Explainable AI (XAI) with voice explanation
+✔ Visual Algorithm Race for empirical comparison
+✔ Minimax Decision Tree visualization
+✔ Big-O complexity analysis panel
+
+The entire project runs in the browser — no installation needed —
+built with pure HTML, CSS, and JavaScript. Zero external dependencies.
+
+Thank you Professor. I am ready for your questions."
+
+================================================================
+  TECH STACK SUMMARY
+================================================================
+
+Frontend:  HTML5, CSS3 (Glassmorphism), Vanilla JavaScript ES6+
+Fonts:     Google Fonts — Outfit, JetBrains Mono
+Canvas:    HTML5 Canvas API (particle bg, tree visualizer, confetti)
+Speech:    Web Speech API (voice explanation)
+Storage:   All in-memory (no database needed)
+Deploy:    Any static host — Netlify, GitHub Pages, Render
+
+================================================================
+  PROJECT FOLDER STRUCTURE
+================================================================
+
+hybrid-ai-engine/
+├── index.html              ← Main shell, landing screen, XAI panel
+├── style.css               ← Full design system (900+ lines)
+├── app.js                  ← Router, XAI logic, particles, toasts
+├── modules/
+│   ├── astar.js            ← A* Search algorithm
+│   ├── bfs.js              ← BFS algorithm (for race)
+│   ├── minimax.js          ← Minimax + Alpha-Beta + Tree capture
+│   └── csp.js              ← CSP Backtracking + MRV
+└── pages/
+    ├── maze.js             ← Maze UI + A* animation
+    ├── game.js             ← Tic-Tac-Toe UI + Tree Visualizer
+    ├── sudoku.js           ← Sudoku UI + CSP animation
+    └── race.js             ← BFS vs A* Race page
+
+================================================================
+  END OF SCRIPT
+  Good luck in your viva! You've got this. 💯
+================================================================

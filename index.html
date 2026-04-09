@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hybrid AI Decision Engine</title>
+  <meta name="description" content="An intelligent system that automatically selects A*, Minimax, or CSP based on your problem type — with explainable AI output." />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- Particle Background -->
+  <canvas id="bg-canvas"></canvas>
+  <!-- Confetti Canvas -->
+  <canvas id="confetti-canvas" style="position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:9999;display:none;"></canvas>
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- ==================== HOME SCREEN ==================== -->
+  <div id="home-screen">
+    <div class="hero">
+      <div class="hero-badge">🧠 Explainable AI &nbsp;·&nbsp; Unit 1–3 Coverage &nbsp;·&nbsp; Voice XAI</div>
+      <h1>Hybrid AI<br/>Decision Engine</h1>
+      <p>
+        One AI system that <strong>automatically selects the best algorithm</strong> based on your problem —
+        solves it step-by-step, then <em>explains every decision in detail</em>.
+      </p>
+
+      <!-- Feature Pills -->
+      <div class="feature-pills">
+        <span class="pill">🔊 Voice Explanation</span>
+        <span class="pill">📊 Big-O Analysis</span>
+        <span class="pill">🤔 What-If Mode</span>
+        <span class="pill">🎯 Confidence Score</span>
+        <span class="pill">🎉 Confetti on Win</span>
+      </div>
+
+      <!-- Problem Type Cards -->
+      <div class="landing-cards">
+        <div class="landing-card" data-page="maze" role="button" tabindex="0">
+          <div class="card-glow"></div>
+          <span class="card-icon">🗺️</span>
+          <div class="card-algo">A* Search</div>
+          <h3>Maze Pathfinder</h3>
+          <p>Draw walls, generate random mazes, and watch A* find the optimal path with heuristic animation.</p>
+
+        </div>
+        <div class="landing-card" data-page="game" role="button" tabindex="0">
+          <div class="card-glow"></div>
+          <span class="card-icon">♟️</span>
+          <div class="card-algo">Minimax + Alpha-Beta</div>
+          <h3>Tic-Tac-Toe AI</h3>
+          <p>Challenge an unbeatable AI powered by Minimax with alpha-beta pruning and full move reasoning.</p>
+
+        </div>
+        <div class="landing-card" data-page="sudoku" role="button" tabindex="0">
+          <div class="card-glow"></div>
+          <span class="card-icon">🧩</span>
+          <div class="card-algo">CSP Backtracking</div>
+          <h3>Sudoku Solver</h3>
+          <p>Watch constraint propagation + MRV backtracking solve any Sudoku puzzle in real-time animation.</p>
+
+        </div>
+      </div>
+
+      <!-- Architecture Diagram -->
+      <div class="arch-diagram">
+        <h4>System Architecture</h4>
+        <div class="arch-flow">
+          <div class="arch-box">User Input</div>
+          <div class="arch-arrow">→</div>
+          <div class="arch-box">🧠 Problem Classifier</div>
+          <div class="arch-arrow">→</div>
+          <div class="arch-box">Algorithm Selector</div>
+        </div>
+        <div class="arch-arrow" style="display:block;text-align:center;margin:0.4rem 0">↓</div>
+        <div class="arch-branches">
+          <div class="arch-branch ab-a">Path → A*</div>
+          <div class="arch-branch ab-m">Game → Minimax</div>
+          <div class="arch-branch ab-c">Puzzle → CSP</div>
+        </div>
+        <div class="arch-arrow" style="display:block;text-align:center;margin:0.4rem 0">↓</div>
+        <div class="arch-flow">
+          <div class="arch-box">💡 XAI Output (Voice · Complexity · What-If)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== APP SCREEN ==================== -->
+  <div id="app-screen">
+
+    <!-- Top Navigation -->
+    <nav class="top-nav">
+      <div class="nav-logo">⚡ Hybrid AI Engine</div>
+      <div class="nav-tabs">
+        <button class="nav-tab" data-page="maze">🗺️ Maze (A*)</button>
+        <button class="nav-tab" data-page="game">♟️ Game (Minimax)</button>
+        <button class="nav-tab" data-page="sudoku">🧩 Sudoku (CSP)</button>
+        <button class="nav-tab" data-page="race">🥊 Race Mode</button>
+      </div>
+      <button id="btn-home">← Home</button>
+    </nav>
+
+    <!-- App Body -->
+    <div class="app-body">
+
+      <!-- Main Content -->
+      <main id="page-content"></main>
+
+      <!-- ============ XAI PANEL v2 ============ -->
+      <aside class="xai-panel" id="xai-panel">
+
+        <!-- Header -->
+        <div class="xai-header">
+          <div class="xai-header-title">
+            <span class="xai-dot"></span>
+            🔍 Explainable AI
+          </div>
+          <button id="xai-voice-btn" class="xai-voice-btn" title="Hear audio explanation">🔊 Explain</button>
+        </div>
+
+        <!-- Idle State -->
+        <div class="xai-idle">
+          <div class="xai-idle-icon">🤖</div>
+          <p>Run any solver to unlock the full AI explanation panel.</p>
+          <div class="xai-idle-hints">
+            <div class="xai-idle-hint">🔊 Voice explanation</div>
+            <div class="xai-idle-hint">📊 Big-O complexity</div>
+            <div class="xai-idle-hint">🤔 What-if analysis</div>
+            <div class="xai-idle-hint">🎯 Confidence score</div>
+          </div>
+        </div>
+
+        <!-- Active Details -->
+        <div class="xai-details">
+
+          <!-- Algorithm Name -->
+          <div class="xai-section">
+            <div class="xai-section-label">✅ Algorithm Chosen</div>
+            <div class="xai-algo-name" id="xai-algo">—</div>
+          </div>
+
+          <!-- Confidence Meter -->
+          <div class="xai-section">
+            <div class="xai-section-label">🎯 Classifier Confidence <span id="xai-confidence-val" class="xai-conf-pct">—</span></div>
+            <div class="xai-confidence-track">
+              <div class="xai-confidence-bar" id="xai-confidence-bar"></div>
+            </div>
+          </div>
+
+          <!-- Why This -->
+          <div class="xai-section">
+            <div class="xai-section-label">💡 Why This Algorithm</div>
+            <div class="xai-text" id="xai-reason">—</div>
+          </div>
+
+          <!-- Why Not -->
+          <div class="xai-section">
+            <div class="xai-section-label" id="xai-not1-label">❌ Why Not Alt 1</div>
+            <div class="xai-why-not" id="xai-not1">—</div>
+            <div class="xai-section-label" id="xai-not2-label" style="margin-top:0.5rem">❌ Why Not Alt 2</div>
+            <div class="xai-why-not" id="xai-not2">—</div>
+          </div>
+
+          <!-- Divider -->
+          <div class="xai-divider"></div>
+
+          <!-- Big-O Complexity -->
+          <div class="xai-section">
+            <div class="xai-section-label">📐 Complexity Analysis</div>
+            <div class="xai-complexity-table">
+              <div class="xai-comp-row">
+                <span class="xai-comp-label">Time</span>
+                <span class="xai-comp-val mono" id="xai-complexity-time">—</span>
+              </div>
+              <div class="xai-comp-row">
+                <span class="xai-comp-label">Space</span>
+                <span class="xai-comp-val mono" id="xai-complexity-space">—</span>
+              </div>
+            </div>
+            <div class="xai-complexity-desc" id="xai-complexity-desc">—</div>
+          </div>
+
+          <!-- Performance -->
+          <div class="xai-section">
+            <div class="xai-section-label">📊 Live Performance</div>
+            <div class="xai-metrics">
+              <div class="xai-metric">
+                <div class="xai-metric-val" id="xai-nodes">—</div>
+                <div class="xai-metric-label">Nodes/Steps</div>
+              </div>
+              <div class="xai-metric">
+                <div class="xai-metric-val" id="xai-time">—</div>
+                <div class="xai-metric-label">Time</div>
+              </div>
+            </div>
+            <div class="xai-metrics" style="margin-top:0.5rem">
+              <div class="xai-metric" style="grid-column:1/-1">
+                <div class="xai-metric-val" id="xai-path">—</div>
+                <div class="xai-metric-label">Path / Result</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Divider -->
+          <div class="xai-divider"></div>
+
+          <!-- What-If Section -->
+          <div class="xai-section">
+            <div class="xai-section-label">🤔 What If Wrong Algorithm?</div>
+            <div class="xai-whatif" id="xai-whatif1">—</div>
+            <div class="xai-whatif" id="xai-whatif2" style="margin-top:0.5rem">—</div>
+          </div>
+
+        </div><!-- /.xai-details -->
+      </aside>
+
+    </div><!-- /.app-body -->
+  </div><!-- /#app-screen -->
+
+  <!-- Scripts -->
+  <script src="modules/astar.js"></script>
+  <script src="modules/minimax.js"></script>
+  <script src="modules/csp.js"></script>
+  <script src="modules/bfs.js"></script>
+  <script src="pages/maze.js"></script>
+  <script src="pages/game.js"></script>
+  <script src="pages/sudoku.js"></script>
+  <script src="pages/race.js"></script>
+  <script src="app.js"></script>
+
+</body>
+</html>
